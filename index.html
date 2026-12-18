@@ -163,6 +163,50 @@ th,td{padding:8px 7px}
 .payTypeBtn{font-size:16px;min-height:52px}
 .chartBox{gap:4px!important}
 }
+
+.onlyMob{display:none}
+.badge{white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+main,.layout,.pos,.pos>*,.panel,.grid>*,.cards>*{min-width:0}
+.custRow .btn{flex:0 0 auto;white-space:nowrap}
+.headTools{display:flex;gap:8px;align-items:center;min-width:0}
+.headTools input{flex:1;min-width:0}
+.headTools .btn{flex:0 0 auto;white-space:nowrap}
+@media(max-width:640px){
+ .onlyDesk{display:none!important}.onlyMob{display:inline}
+ main{padding:8px}
+ .panel{padding:10px}
+ .pos{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+ .tableWrap{overflow:visible}
+ .tableWrap>table.mCards{min-width:0;width:100%;display:block}
+ table.mCards tbody{display:block;width:100%}
+ table.mCards tr{width:100%}
+ table.mCards tr:first-child{display:none}
+ table.mCards tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;background:#fbfcfe;border:1px solid #e6edf6;border-radius:12px;padding:8px 10px;margin-bottom:8px}
+ table.mCards td{display:block;border:0;padding:2px 0;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ table.mCards td::before{content:attr(data-l);color:#8494ab;font-size:12px;margin-left:5px}
+ table.mCards td:first-child{grid-column:1/-1;font-size:16px;font-weight:bold;color:#123a7a}
+ table.mCards td:first-child::before{content:'';margin:0}
+ table.mCards td.act{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;padding-top:6px}
+ table.mCards td.act::before{content:'';margin:0}
+ table.mCards td.act .btn{min-height:38px;padding:5px 14px;font-size:14px;flex:1}
+ .badge{font-size:13px;padding:1px 9px}
+ .custRow{gap:6px}.custRow .btn{padding:8px 12px;font-size:15px}
+ .payTypeBox{padding:10px}
+ .payTypeHead{font-size:15px}
+ .payTypeHead .debtNow{white-space:nowrap}
+ .payTypeBtns{gap:8px}.payTypeBtn{font-size:15.5px;padding:8px 2px;white-space:nowrap}
+ .payHint{font-size:14.5px}
+ .headTools{flex:1 1 100%}
+ .panel .row h2{margin-bottom:0}
+ header{gap:6px;padding:8px}
+ header .btn{flex:1 1 42%;font-size:13.5px;padding:7px 6px;min-height:40px;white-space:nowrap}
+ .clock{flex:0 0 auto}
+ #syncStatus{flex:1 1 30%;display:flex;align-items:center;justify-content:center}
+ h1.title{font-size:20px}
+ .chartBox .small{font-size:10px}
+ .chartBox>div{overflow:hidden}
+ .row>input[type=date]{flex:1;min-width:0}
+}
 @media print{@page{size:A4;margin:10mm}body{background:#fff}body>*{display:none!important}#appWrap{display:block!important}#appWrap>*{display:none!important}#printArea{display:block!important}}
 #printArea{display:none}
 </style>
@@ -223,6 +267,8 @@ const cust=id=>DB.customers.find(c=>c.id===id);
 const custDebt=id=>DB.invoices.filter(i=>i.customerId===id).reduce((s,i)=>s+(i.total-i.paid),0)-DB.payments.filter(p=>p.customerId===id).reduce((s,p)=>s+p.amount,0);
 let view='dashboard', cart=[], cartCustomer='', reportFrom='', reportTo='', saleType='cash';
 const isCashCust=id=>{const c=cust(id);return !c||c.name.trim()==='زبون نقدي'};
+const shortNum=n=>'#'+String(n).replace(/^INV-0*/,'');
+const shortDate=d=>{const p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]:d};
 const saleTypeOf=i=>i.saleType||((i.total-i.paid)>0?'debt':'cash');
 const NAV=[['dashboard','الرئيسية','#1a6fd4','⌂'],['pos','نقطة البيع','#f59e0b','🛒'],['products','المنتجات والمخزون','#16a34a','▦'],['invoices','الفواتير','#7c3aed','🧾'],['customers','الزبائن والديون','#db2777','👥'],['suppliers','الموردون والمشتريات','#0891b2','🚚'],['expenses','المصاريف','#dc2626','💸'],['reports','التقارير والإحصائيات','#b8860b','📊'],['settings','الإعدادات','#64748b','⚙']];
 function renderNav(){$('sidebar').innerHTML=NAV.map(n=>`<button class="${view===n[0]?'active':''}" onclick="go('${n[0]}')"><span class="dot" style="background:${n[2]}">${n[3]}</span>${n[1]}</button>`).join('')}
@@ -266,11 +312,11 @@ function vDash(){
 }
 function invTable(list){
   if(!list.length)return '<p class="small">لا فواتير بعد.</p>';
-  return `<div class="tableWrap"><table><tr><th>الرقم</th><th>التاريخ</th><th>الزبون</th><th>النوع</th><th>المجموع</th><th>المدفوع</th><th>الحالة</th><th></th></tr>`+
+  return `<div class="tableWrap"><table class="mCards"><tr><th>الرقم</th><th>التاريخ</th><th>الزبون</th><th>النوع</th><th>المجموع</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th></th></tr>`+
   list.map(i=>{const rest=i.total-i.paid;const st=rest<=0?'<span class="badge b-green">مدفوعة</span>':i.paid>0?'<span class="badge b-orange">جزئية</span>':'<span class="badge b-red">آجلة</span>';
     const tp=saleTypeOf(i)==='debt'?'<span class="badge b-orange">📒 دين</span>':'<span class="badge b-green">💵 نقدي</span>';
-    return `<tr><td>${i.number}</td><td>${i.date}</td><td>${esc(cust(i.customerId)?.name||'زبون')}</td><td>${tp}</td><td>${fmt(i.total)}</td><td>${fmt(i.paid)}</td><td>${st}</td>
-    <td><button class="btn light" onclick="invDetails('${i.id}')">تفاصيل</button></td></tr>`}).join('')+'</table></div>';
+    return `<tr><td><span class="onlyDesk">${i.number}</span><span class="onlyMob">فاتورة ${shortNum(i.number)} — ${esc(cust(i.customerId)?.name||'زبون')}</span></td><td data-l="التاريخ:"><span class="onlyDesk">${i.date}</span><span class="onlyMob">${shortDate(i.date)}</span></td><td data-l="الزبون:" class="onlyDesk">${esc(cust(i.customerId)?.name||'زبون')}</td><td data-l="النوع:">${tp}</td><td data-l="المجموع:"><b>${fmt(i.total)}</b></td><td data-l="المدفوع:">${fmt(i.paid)}</td><td data-l="المتبقي:">${fmt(Math.max(0,rest))}</td><td data-l="الحالة:">${st}</td>
+    <td class="act"><button class="btn light" onclick="invDetails('${i.id}')">تفاصيل</button></td></tr>`}).join('')+'</table></div>';
 }
 function vPos(){
   $('main').innerHTML=`<div class="pos"><div>
@@ -385,15 +431,15 @@ function printInvoice(inv){
 }
 function vProducts(){
   $('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>المنتجات والمخزون</h2>
-  <span><input id="pSearch" placeholder="بحث..." oninput="vProductsRows()"> <button class="btn orange" onclick="editProduct()">＋ منتج جديد</button></span></div>
+  <span class="headTools"><input id="pSearch" placeholder="بحث..." oninput="vProductsRows()"> <button class="btn orange" onclick="editProduct()">＋ منتج جديد</button></span></div>
   <div id="pRows"></div></div>`;vProductsRows();
 }
 function vProductsRows(){const q=($('pSearch')?.value||'').trim();
   const list=DB.products.filter(p=>!q||p.name.includes(q)||p.barcode.includes(q));
-  $('pRows').innerHTML=`<div class="tableWrap"><table><tr><th>الاسم</th><th>الباركود</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>الحالة</th><th></th></tr>`+
-  list.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.barcode)}</td><td>${fmt(p.buy)}</td><td>${fmt(p.sell)}</td><td>${p.qty}</td>
-  <td>${p.qty<=0?'<span class="badge b-red">نفد</span>':p.qty<=p.min?'<span class="badge b-orange">منخفض</span>':'<span class="badge b-green">متوفر</span>'}</td>
-  <td><button class="btn light" onclick="editProduct('${p.id}')">تعديل</button>
+  $('pRows').innerHTML=`<div class="tableWrap"><table class="mCards"><tr><th>الاسم</th><th>الباركود</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>الحالة</th><th></th></tr>`+
+  list.map(p=>`<tr><td>${esc(p.name)}</td><td data-l="الباركود:">${esc(p.barcode)}</td><td data-l="الشراء:">${fmt(p.buy)}</td><td data-l="البيع:"><b>${fmt(p.sell)}</b></td><td data-l="الكمية:">${p.qty}</td>
+  <td data-l="الحالة:">${p.qty<=0?'<span class="badge b-red">نفد</span>':p.qty<=p.min?'<span class="badge b-orange">منخفض</span>':'<span class="badge b-green">متوفر</span>'}</td>
+  <td class="act"><button class="btn light" onclick="editProduct('${p.id}')">تعديل</button>
   <button class="btn red" onclick="delProduct('${p.id}')">حذف</button></td></tr>`).join('')+'</table></div>';
 }
 function editProduct(id){const p=id?prod(id):{name:'',barcode:'',buy:0,sell:0,qty:0,min:5};
@@ -415,8 +461,8 @@ function delProduct(id){if(!confirm('حذف هذا المنتج؟'))return;
 function vInvoices(){$('main').innerHTML=`<div class="panel"><h2>الفواتير</h2>${invTable([...DB.invoices].reverse())}</div>`}
 function invDetails(id){const i=DB.invoices.find(x=>x.id===id);if(!i)return;
   modal(`<h3>فاتورة ${i.number}</h3><p class="small">${i.date} — ${esc(cust(i.customerId)?.name||'')} — ${saleTypeOf(i)==='debt'?'📒 بيع بالدين':'💵 بيع نقدي'}</p>
-  <div class="tableWrap"><table><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
-  ${i.items.map(it=>`<tr><td>${esc(prod(it.productId)?.name||'منتج محذوف')}</td><td>${it.qty}</td><td>${fmt(it.price)}</td><td>${fmt(it.price*it.qty)}</td></tr>`).join('')}</table></div>
+  <div class="tableWrap"><table class="mCards"><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
+  ${i.items.map(it=>`<tr><td>${esc(prod(it.productId)?.name||'منتج محذوف')}</td><td data-l="الكمية:">${it.qty}</td><td data-l="السعر:">${fmt(it.price)}</td><td data-l="المجموع:"><b>${fmt(it.price*it.qty)}</b></td></tr>`).join('')}</table></div>
   <p>الخصم: ${fmt(i.discount||0)}<br><b>الإجمالي: ${fmt(i.total)}</b> — المدفوع: ${fmt(i.paid)} — المتبقي: ${fmt(i.total-i.paid)}</p>
   <div class="row"><button class="btn" onclick="printInvoice(DB.invoices.find(x=>x.id==='${id}'))">🖨 طباعة الفاتورة</button>
   <button class="btn red" onclick="returnInvoice('${id}')">إرجاع/حذف</button>
@@ -428,10 +474,10 @@ function returnInvoice(id){if(!confirm('إرجاع الفاتورة وإعادة
 function vCustomers(){
   $('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>الزبائن والديون</h2>
   <button class="btn orange" onclick="editCustomer()">＋ زبون جديد</button></div>
-  <div class="tableWrap"><table><tr><th>الاسم</th><th>الهاتف</th><th>الدين المتبقي</th><th></th></tr>
-  ${DB.customers.map(c=>{const d=custDebt(c.id);return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td>
-  <td>${d>0?`<span class="badge b-red">${fmt(d)}</span>`:'<span class="badge b-green">لا دين</span>'}</td>
-  <td>${d>0?`<button class="btn green" onclick="payDebt('${c.id}')">تسديد</button>`:''}
+  <div class="tableWrap"><table class="mCards"><tr><th>الاسم</th><th>الهاتف</th><th>الدين المتبقي</th><th></th></tr>
+  ${DB.customers.map(c=>{const d=custDebt(c.id);return `<tr><td>${esc(c.name)}</td><td data-l="الهاتف:">${esc(c.phone)||'—'}</td>
+  <td data-l="الدين:">${d>0?`<span class="badge b-red">${fmt(d)}</span>`:'<span class="badge b-green">لا دين</span>'}</td>
+  <td class="act">${d>0?`<button class="btn green" onclick="payDebt('${c.id}')">تسديد</button>`:''}
   <button class="btn light" onclick="editCustomer('${c.id}')">تعديل</button>
   <button class="btn red" onclick="delCustomer('${c.id}')">حذف</button></td></tr>`}).join('')}</table></div></div>`;
 }
@@ -458,16 +504,16 @@ function savePayment(id){const a=+$('f_amount').value||0;if(a<=0)return alert('�
   save();closeModal();render();}
 function vSuppliers(){
   $('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>الموردون</h2>
-  <span><button class="btn orange" onclick="editSupplier()">＋ مورد</button>
+  <span class="headTools"><button class="btn orange" onclick="editSupplier()">＋ مورد</button>
   <button class="btn green" onclick="newPurchase()">＋ عملية شراء</button></span></div>
-  <div class="tableWrap"><table><tr><th>الاسم</th><th>الهاتف</th><th>إجمالي المشتريات</th><th></th></tr>
-  ${DB.suppliers.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.phone)}</td>
-  <td>${fmt(DB.purchases.filter(p=>p.supplierId===s.id).reduce((a,p)=>a+p.total,0))}</td>
-  <td><button class="btn red" onclick="if(confirm('حذف المورد؟')){DB.suppliers=DB.suppliers.filter(x=>x.id!=='${s.id}');save();render()}">حذف</button></td></tr>`).join('')}</table></div></div>
+  <div class="tableWrap"><table class="mCards"><tr><th>الاسم</th><th>الهاتف</th><th>إجمالي المشتريات</th><th></th></tr>
+  ${DB.suppliers.map(s=>`<tr><td>${esc(s.name)}</td><td data-l="الهاتف:">${esc(s.phone)||'—'}</td>
+  <td data-l="المشتريات:">${fmt(DB.purchases.filter(p=>p.supplierId===s.id).reduce((a,p)=>a+p.total,0))}</td>
+  <td class="act"><button class="btn red" onclick="if(confirm('حذف المورد؟')){DB.suppliers=DB.suppliers.filter(x=>x.id!=='${s.id}');save();render()}">حذف</button></td></tr>`).join('')}</table></div></div>
   <div class="panel"><h2>عمليات الشراء</h2>
-  ${DB.purchases.length?`<div class="tableWrap"><table><tr><th>التاريخ</th><th>المورد</th><th>المنتج</th><th>الكمية</th><th>المجموع</th></tr>
-  ${[...DB.purchases].reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(DB.suppliers.find(s=>s.id===p.supplierId)?.name||'')}</td>
-  <td>${esc(prod(p.productId)?.name||'')}</td><td>${p.qty}</td><td>${fmt(p.total)}</td></tr>`).join('')}</table></div>`:'<p class="small">لا مشتريات بعد.</p>'}</div>`;
+  ${DB.purchases.length?`<div class="tableWrap"><table class="mCards"><tr><th>التاريخ</th><th>المورد</th><th>المنتج</th><th>الكمية</th><th>المجموع</th></tr>
+  ${[...DB.purchases].reverse().map(p=>`<tr><td>${esc(prod(p.productId)?.name||'منتج')}</td><td data-l="المورد:">${esc(DB.suppliers.find(s=>s.id===p.supplierId)?.name||'')}</td>
+  <td data-l="التاريخ:"><span class="onlyDesk">${p.date}</span><span class="onlyMob">${shortDate(p.date)}</span></td><td data-l="الكمية:">${p.qty}</td><td data-l="المجموع:"><b>${fmt(p.total)}</b></td></tr>`).join('')}</table></div>`:'<p class="small">لا مشتريات بعد.</p>'}</div>`;
 }
 function editSupplier(){modal(`<h3>إضافة مورد</h3>
   ${field('الاسم','<input id="f_name">')}${field('الهاتف','<input id="f_phone">')}
@@ -490,9 +536,9 @@ function vExpenses(){
   const total=DB.expenses.reduce((s,e)=>s+e.amount,0);
   $('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>المصاريف — المجموع ${fmt(total)}</h2>
   <button class="btn orange" onclick="newExpense()">＋ مصروف</button></div>
-  ${DB.expenses.length?`<div class="tableWrap"><table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th></th></tr>
-  ${[...DB.expenses].reverse().map(e=>`<tr><td>${e.date}</td><td>${esc(e.label)}</td><td>${fmt(e.amount)}</td>
-  <td><button class="btn red" onclick="if(confirm('حذف؟')){DB.expenses=DB.expenses.filter(x=>x.id!=='${e.id}');save();render()}">حذف</button></td></tr>`).join('')}</table></div>`
+  ${DB.expenses.length?`<div class="tableWrap"><table class="mCards"><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th></th></tr>
+  ${[...DB.expenses].reverse().map(e=>`<tr><td>${esc(e.label)}</td><td data-l="التاريخ:"><span class="onlyDesk">${e.date}</span><span class="onlyMob">${shortDate(e.date)}</span></td><td data-l="المبلغ:"><b>${fmt(e.amount)}</b></td>
+  <td class="act"><button class="btn red" onclick="if(confirm('حذف؟')){DB.expenses=DB.expenses.filter(x=>x.id!=='${e.id}');save();render()}">حذف</button></td></tr>`).join('')}</table></div>`
   :'<p class="small">لا مصاريف بعد.</p>'}</div>`;
 }
 function newExpense(){modal(`<h3>مصروف جديد</h3>
@@ -518,8 +564,8 @@ function vReports(){
     <div class="card" style="border-color:#7c3aed"><div class="num">${inv.length}</div><div class="lbl">عدد الفواتير</div></div>
   </div>
   <h2>الأكثر مبيعًا</h2>
-  ${top.length?`<div class="tableWrap"><table><tr><th>المنتج</th><th>الكمية المباعة</th></tr>
-  ${top.map(([id,q])=>`<tr><td>${esc(prod(id)?.name||'منتج محذوف')}</td><td>${q}</td></tr>`).join('')}</table></div>`:'<p class="small">لا مبيعات في هذه الفترة.</p>'}
+  ${top.length?`<div class="tableWrap"><table class="mCards"><tr><th>المنتج</th><th>الكمية المباعة</th></tr>
+  ${top.map(([id,q])=>`<tr><td>${esc(prod(id)?.name||'منتج محذوف')}</td><td data-l="المباعة:"><b>${q}</b></td></tr>`).join('')}</table></div>`:'<p class="small">لا مبيعات في هذه الفترة.</p>'}
   </div>`;
 }
 function vSettings(){
