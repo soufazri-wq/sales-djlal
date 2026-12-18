@@ -78,7 +78,19 @@ input:focus,select:focus{outline:2px solid #93c5fd}
 #syncStatus.ok{color:#15803d;border-color:#86efac;background:#f0fdf4}
 #syncStatus.busy{color:#b45309;border-color:#fcd34d;background:#fffbeb}
 #syncStatus.off{color:#b91c1c;border-color:#fca5a5;background:#fef2f2}
-@media(max-width:820px){header{flex-wrap:wrap}.layout{flex-direction:column}aside{width:100%;display:flex;overflow-x:auto;border-left:0;border-bottom:1px solid #e2e8f0}aside button{width:auto;white-space:nowrap}.pos{grid-template-columns:1fr!important}main{padding:12px}h1.title{font-size:26px}}
+.cartTable{table-layout:fixed;width:100%}
+.cartTable th,.cartTable td{padding:5px 3px;font-size:14px;white-space:nowrap;vertical-align:middle}
+.cartTable th{font-size:13px}
+.cartTable th:nth-child(2),.cartTable td:nth-child(2){width:108px}
+.cartTable th:nth-child(3),.cartTable td:nth-child(3){width:76px}
+.cartTable th:nth-child(4),.cartTable td:nth-child(4){width:52px}
+.cartName{font-size:15px;overflow:hidden;text-overflow:ellipsis}
+.qtyBox{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.qtyBtn{width:30px;height:30px;flex:0 0 30px;padding:0;font-size:17px;line-height:1;border-radius:8px}
+.qtyNum{min-width:20px;text-align:center;font-weight:bold}
+.cartTotal{font-weight:bold;color:#123a7a;white-space:nowrap}
+.delBtn{padding:4px 8px;font-size:13px;border-radius:8px;white-space:nowrap}
+@media(max-width:820px){header{flex-wrap:wrap}.layout{flex-direction:column}aside{width:100%;display:flex;overflow-x:auto;border-left:0;border-bottom:1px solid #e2e8f0}aside button{width:auto;white-space:nowrap}.pos{grid-template-columns:1fr!important}main{padding:12px}h1.title{font-size:26px}.pos .panel{padding:12px}.cartTable th,.cartTable td{padding:4px 2px;font-size:13.5px}.cartName{font-size:14px}.cartTable th:nth-child(2),.cartTable td:nth-child(2){width:100px}.cartTable th:nth-child(3),.cartTable td:nth-child(3){width:70px}.cartTable th:nth-child(4),.cartTable td:nth-child(4){width:48px}.qtyBtn{width:28px;height:28px;flex-basis:28px}}
 @media print{body>*{display:none}#printArea{display:block!important}}
 #printArea{display:none}
 </style>
@@ -219,10 +231,10 @@ function cartTotalsCalc(){const sub=cart.reduce((s,c)=>s+c.price*c.qty,0);
   const disc=Math.min(sub,parseFloat($('discount')?.value)||0);return{sub,disc,total:sub-disc}}
 function cartBox(){
   if(!$('cartBox'))return;
-  $('cartBox').innerHTML=cart.length?`<table><tr><th>المنتج</th><th>الكمية</th><th>المجموع</th><th></th></tr>`+
-    cart.map((c,i)=>`<tr><td>${esc(prod(c.productId)?.name||'')}</td>
-    <td><button class="btn light" onclick="chQty(${i},-1)">−</button> ${c.qty} <button class="btn light" onclick="chQty(${i},1)">＋</button></td>
-    <td>${fmt(c.price*c.qty)}</td><td><button class="btn red" onclick="cart.splice(${i},1);cartBox()">حذف</button></td></tr>`).join('')+'</table>'
+  $('cartBox').innerHTML=cart.length?`<table class="cartTable"><tr><th>المنتج</th><th>الكمية</th><th>المجموع</th><th></th></tr>`+
+    cart.map((c,i)=>`<tr><td class="cartName" title="${esc(prod(c.productId)?.name||'')}">${esc(prod(c.productId)?.name||'')}</td>
+    <td><span class="qtyBox"><button class="btn light qtyBtn" onclick="chQty(${i},-1)">−</button><span class="qtyNum">${c.qty}</span><button class="btn light qtyBtn" onclick="chQty(${i},1)">＋</button></span></td>
+    <td class="cartTotal">${fmt(c.price*c.qty)}</td><td><button class="btn red delBtn" onclick="cart.splice(${i},1);cartBox()">حذف</button></td></tr>`).join('')+'</table>'
     :'<p class="small">السلة فارغة، اضغط على منتج لإضافته.</p>';
   const t=cartTotalsCalc(), paid=parseFloat($('paid')?.value);
   const rest=isNaN(paid)?'':paid>=t.total?`الباقي للزبون: <b>${fmt(paid-t.total)}</b>`:`يبقى دينًا: <b>${fmt(t.total-paid)}</b>`;
