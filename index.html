@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123a7a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="المبيعات">
 <title>برنامج المبيعات</title>
 <style>
 @font-face{font-family:Amiri;src:url(fonts/Amiri-Regular.ttf)}
@@ -64,6 +72,8 @@ input:focus,select:focus{outline:2px solid #93c5fd}
 .loginCard p{color:#64748b;margin:8px 0 22px}
 #googleBtn{width:100%;padding:13px;font-size:19px;border-radius:12px}
 #loginMsg{margin-top:16px;color:#b45309;min-height:24px}
+#installLoginBtn{width:100%;padding:12px;font-size:18px;border-radius:12px;margin-top:12px}
+#installSteps{display:none;text-align:right;background:#fff8e1;border:1px solid #e8ddc0;border-radius:12px;padding:12px 16px;margin-top:12px;color:#475569;font-size:16px;line-height:1.9}
 #syncStatus{font-size:14px;color:#64748b;background:#eef2f7;border:1px solid #cbd5e1;border-radius:14px;padding:3px 12px;white-space:nowrap}
 #syncStatus.ok{color:#15803d;border-color:#86efac;background:#f0fdf4}
 #syncStatus.busy{color:#b45309;border-color:#fcd34d;background:#fffbeb}
@@ -79,6 +89,8 @@ input:focus,select:focus{outline:2px solid #93c5fd}
     <h1>برنامج <span>المبيعات</span></h1>
     <p>سجّل الدخول بحسابك لتصل إلى بيانات محلك من أي هاتف أو حاسوب، وتبقى مبيعاتك متزامنة بين أجهزتك.</p>
     <button class="btn" id="googleBtn" onclick="signInGoogle()">تسجيل الدخول بحساب Google</button>
+    <button class="btn orange installBtn" id="installLoginBtn" onclick="installApp(true)">📲 تثبيت الموقع على الهاتف</button>
+    <div id="installSteps"></div>
     <div id="loginMsg">جارٍ التحقق من حالة الدخول...</div>
   </div>
 </div>
@@ -87,6 +99,7 @@ input:focus,select:focus{outline:2px solid #93c5fd}
   <div class="clock"><div class="time" id="clock">--:--:--</div><div class="date" id="dateLine"></div></div>
   <div style="flex:1"><h1 class="title">برنامج <span>المبيعات</span> الاحترافي</h1><div style="text-align:center"><span class="shop" id="shopName"></span></div></div>
   <span id="syncStatus" class="busy">جارٍ الاتصال...</span>
+  <button class="btn orange installBtn" onclick="installApp(false)">📲 تثبيت على الهاتف</button>
   <button class="btn orange" onclick="go('pos')">＋ فاتورة جديدة</button>
   <button class="btn gray" onclick="signOutGoogle()">تسجيل الخروج</button>
 </header>
@@ -501,6 +514,39 @@ function initFirebase(){
   });
 }
 initFirebase();
+</script>
+<script>
+// تثبيت الموقع على شاشة الهاتف (PWA)
+let deferredInstallPrompt=null;
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+function hideInstallButtons(){document.querySelectorAll('.installBtn').forEach(b=>b.style.display='none')}
+if(isStandalone())hideInstallButtons();
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e});
+window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;hideInstallButtons()});
+function installStepsHtml(){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  return ios
+    ? 'لتثبيت البرنامج على شاشة هاتفك:<br>١. اضغط زر <b>المشاركة</b> في أسفل المتصفح.<br>٢. اختر <b>إضافة إلى الشاشة الرئيسية</b>.<br>٣. اضغط <b>إضافة</b>، وستظهر أيقونة «المبيعات» على شاشتك.'
+    : 'لتثبيت البرنامج على شاشة هاتفك:<br>١. افتح قائمة المتصفح (النقاط الثلاث ⋮).<br>٢. اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.<br>٣. أكّد التثبيت، وستظهر أيقونة «المبيعات» على شاشتك.';
+}
+async function installApp(fromLogin){
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    const choice=await deferredInstallPrompt.userChoice.catch(()=>null);
+    if(choice&&choice.outcome==='accepted'){deferredInstallPrompt=null;hideInstallButtons()}
+    return;
+  }
+  if(fromLogin){
+    const box=$('installSteps');
+    box.innerHTML=installStepsHtml();
+    box.style.display=box.style.display==='block'?'none':'block';
+  }else{
+    modal('<h3>تثبيت الموقع على الهاتف</h3><p style="line-height:1.9;color:#475569">'+installStepsHtml()+'</p><button class="btn" onclick="closeModal()">حسنًا</button>');
+  }
+}
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}
 </script>
 </body>
 </html>
