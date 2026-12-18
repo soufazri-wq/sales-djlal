@@ -90,8 +90,80 @@ input:focus,select:focus{outline:2px solid #93c5fd}
 .qtyNum{min-width:20px;text-align:center;font-weight:bold}
 .cartTotal{font-weight:bold;color:#123a7a;white-space:nowrap}
 .delBtn{padding:4px 8px;font-size:13px;border-radius:8px;white-space:nowrap}
-@media(max-width:820px){header{flex-wrap:wrap}.layout{flex-direction:column}aside{width:100%;display:flex;overflow-x:auto;border-left:0;border-bottom:1px solid #e2e8f0}aside button{width:auto;white-space:nowrap}.pos{grid-template-columns:1fr!important}main{padding:12px}h1.title{font-size:26px}.pos .panel{padding:12px}.cartTable th,.cartTable td{padding:4px 2px;font-size:13.5px}.cartName{font-size:14px}.cartTable th:nth-child(2),.cartTable td:nth-child(2){width:100px}.cartTable th:nth-child(3),.cartTable td:nth-child(3){width:70px}.cartTable th:nth-child(4),.cartTable td:nth-child(4){width:48px}.qtyBtn{width:28px;height:28px;flex-basis:28px}}
-@media print{body>*{display:none}#printArea{display:block!important}}
+.tableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px}
+.tableWrap>table{min-width:560px}
+.dashGrid{grid-template-columns:1fr 1fr}
+.custRow{display:flex;gap:8px;align-items:stretch}
+.custRow select{flex:1;min-width:0}
+.payTypeBox{background:#f8fafc;border:1px solid #dbe7f5;border-radius:14px;padding:12px;margin-bottom:14px}
+.payTypeHead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;color:#123a7a}
+.payTypeHead .debtNow{color:#b91c1c;font-weight:bold}
+.payTypeBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.payTypeBtn{min-height:54px;border:2px solid #cbd5e1;border-radius:12px;background:#fff;color:#334155;font-size:18px;font-weight:bold;cursor:pointer;padding:8px 6px}
+.payTypeBtn.selCash{background:#16a34a;border-color:#16a34a;color:#fff;box-shadow:0 3px 10px rgba(22,163,74,.3)}
+.payTypeBtn.selDebt{background:#f59e0b;border-color:#f59e0b;color:#fff;box-shadow:0 3px 10px rgba(245,158,11,.35)}
+.payTypeBtn:disabled{opacity:.45;cursor:not-allowed}
+.payHint{margin-top:10px;font-size:16px;color:#475569;line-height:1.7}
+.payHint b{color:#123a7a}
+.chartBox{overflow:visible}
+.chartBox>div{min-width:0}
+.chartBox .small{font-size:11px;white-space:nowrap}
+.invoicePrint{font-family:CairoNum,Amiri,serif;color:#1c2b4a;max-width:180mm;margin:0 auto;padding:8mm 6mm;background:#fff}
+.invoicePrint .invHead{text-align:center;border-bottom:3px solid #123a7a;padding-bottom:10px;margin-bottom:14px}
+.invoicePrint .invShop{font-size:30px;font-weight:bold;color:#123a7a;margin:0}
+.invoicePrint .invShop span{color:#f59e0b}
+.invoicePrint .invTitle{font-size:20px;color:#b8860b;margin:2px 0 0}
+.invoicePrint .invMeta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 18px;background:#eef4fc;border:1px solid #dbe7f5;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:16px}
+.invoicePrint .invType{font-weight:bold;color:#fff;border-radius:12px;padding:0 14px}
+.invoicePrint .invType.cash{background:#16a34a}.invoicePrint .invType.debt{background:#f59e0b}
+.invoicePrint table{width:100%;border-collapse:collapse;font-size:16px}
+.invoicePrint th{background:#123a7a;color:#fff;padding:8px 10px;text-align:right;border:1px solid #123a7a}
+.invoicePrint td{padding:8px 10px;border:1px solid #dbe7f5}
+.invoicePrint tr:nth-child(even) td{background:#f8fafc}
+.invoicePrint .invTotals{margin-top:14px;margin-right:auto;width:min(320px,100%);border:1px solid #dbe7f5;border-radius:10px;overflow:hidden}
+.invoicePrint .invTotals div{display:flex;justify-content:space-between;padding:7px 14px;font-size:16px}
+.invoicePrint .invTotals .grand{background:#123a7a;color:#fff;font-size:20px;font-weight:bold}
+.invoicePrint .invTotals .remain{background:#fef2f2;color:#b91c1c;font-weight:bold}
+.invoicePrint .invTotals .paidFull{background:#f0fdf4;color:#15803d;font-weight:bold}
+.invoicePrint .invThanks{text-align:center;margin-top:22px;color:#64748b;font-size:17px;border-top:2px dashed #e8ddc0;padding-top:12px}
+@media(max-width:820px){header{flex-wrap:wrap}.layout{flex-direction:column}aside{width:100%;display:flex;overflow-x:auto;border-left:0;border-bottom:1px solid #e2e8f0}aside button{width:auto;white-space:nowrap}.pos{grid-template-columns:1fr!important}main{padding:12px}h1.title{font-size:26px}.pos .panel{padding:12px}.cartTable th,.cartTable td{padding:4px 2px;font-size:13.5px}.cartName{font-size:14px}.cartTable th:nth-child(2),.cartTable td:nth-child(2){width:100px}.cartTable th:nth-child(3),.cartTable td:nth-child(3){width:70px}.cartTable th:nth-child(4),.cartTable td:nth-child(4){width:48px}.qtyBtn{width:28px;height:28px;flex-basis:28px}
+body{font-size:16px;overflow-x:hidden}
+header{gap:6px;padding:8px 10px;position:static}
+header>div:nth-child(2){order:-2;flex:1 1 100%!important;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px}
+header>div:nth-child(2)>div{text-align:center!important}
+.clock{order:-1}
+#syncStatus{flex:1;text-align:center}
+h1.title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+header .btn{flex:1 1 28%}
+aside{position:sticky;top:0;z-index:4;background:#fff}
+.clock{min-width:0;padding:2px 10px}.clock .time{font-size:18px}.clock .date{display:none}
+h1.title{font-size:21px}.shop{font-size:13px;padding:2px 12px}
+header .btn{padding:8px 10px;font-size:14px;min-height:42px}
+#syncStatus{font-size:12px;padding:2px 8px}
+aside{padding:8px;gap:2px;scrollbar-width:none}aside::-webkit-scrollbar{display:none}
+aside button{padding:8px 10px;font-size:15px;min-height:44px;margin-bottom:0}
+main{padding:10px;overflow-x:hidden}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{padding:12px;min-width:0}.card .num{font-size:21px;overflow-wrap:anywhere}.card .lbl{font-size:13px}
+.panel{padding:12px;border-radius:12px}.panel h2{font-size:20px}
+.dashGrid{grid-template-columns:1fr!important}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prod{padding:12px 8px}.prod .p{font-size:18px}
+input,select,textarea{font-size:16px;min-height:44px;max-width:100%}
+.btn{min-height:44px}
+.row{gap:8px}.row>input,.row>select{min-width:0}
+#posSearch{flex:1 1 160px}
+#discount,#paid{flex:1;width:auto!important;min-width:70px}
+.modal .box{width:calc(100vw - 20px);padding:16px;max-height:94dvh}
+.loginCard{padding:26px 18px}.loginCard h1{font-size:30px}
+.tableWrap>table{min-width:520px}
+th,td{padding:8px 7px}
+.total{font-size:20px}
+.payTypeBtn{font-size:16px;min-height:52px}
+.chartBox{gap:4px!important}
+}
+@media print{@page{size:A4;margin:10mm}body{background:#fff}body>*{display:none!important}#appWrap{display:block!important}#appWrap>*{display:none!important}#printArea{display:block!important}}
 #printArea{display:none}
 </style>
 </head>
@@ -149,7 +221,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const prod=id=>DB.products.find(p=>p.id===id);
 const cust=id=>DB.customers.find(c=>c.id===id);
 const custDebt=id=>DB.invoices.filter(i=>i.customerId===id).reduce((s,i)=>s+(i.total-i.paid),0)-DB.payments.filter(p=>p.customerId===id).reduce((s,p)=>s+p.amount,0);
-let view='dashboard', cart=[], cartCustomer='', reportFrom='', reportTo='';
+let view='dashboard', cart=[], cartCustomer='', reportFrom='', reportTo='', saleType='cash';
+const isCashCust=id=>{const c=cust(id);return !c||c.name.trim()==='زبون نقدي'};
+const saleTypeOf=i=>i.saleType||((i.total-i.paid)>0?'debt':'cash');
 const NAV=[['dashboard','الرئيسية','#1a6fd4','⌂'],['pos','نقطة البيع','#f59e0b','🛒'],['products','المنتجات والمخزون','#16a34a','▦'],['invoices','الفواتير','#7c3aed','🧾'],['customers','الزبائن والديون','#db2777','👥'],['suppliers','الموردون والمشتريات','#0891b2','🚚'],['expenses','المصاريف','#dc2626','💸'],['reports','التقارير والإحصائيات','#b8860b','📊'],['settings','الإعدادات','#64748b','⚙']];
 function renderNav(){$('sidebar').innerHTML=NAV.map(n=>`<button class="${view===n[0]?'active':''}" onclick="go('${n[0]}')"><span class="dot" style="background:${n[2]}">${n[3]}</span>${n[1]}</button>`).join('')}
 function go(v){view=v;render()}
@@ -163,7 +237,7 @@ function closeModal(){$('modal').classList.remove('open')}
 $('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 function field(label,input){return `<div class="field"><label>${label}</label>${input}</div>`}
 function bars(data,color){const max=Math.max(1,...data.map(d=>d[1]));
-  return `<div style="display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:10px">`+data.map(d=>
+  return `<div class="chartBox" style="display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:10px">`+data.map(d=>
   `<div style="flex:1;text-align:center"><div class="small">${fmt(d[1])}</div><div style="background:${color};border-radius:8px 8px 0 0;height:${Math.max(4,d[1]/max*130)}px"></div><div class="small">${d[0]}</div></div>`).join('')+'</div>'}
 function invProfit(i){return i.items.reduce((s,it)=>s+(it.price-it.buy)*it.qty,0)- (i.discount||0)}
 function vDash(){
@@ -183,7 +257,7 @@ function vDash(){
     <div class="card" style="border-color:#dc2626"><div class="num">${low.length}</div><div class="lbl">منتجات منخفضة المخزون</div></div>
     <div class="card" style="border-color:#db2777"><div class="num">${fmt(debts)}</div><div class="lbl">ديون الزبائن</div></div>
   </div>
-  <div class="pos" style="grid-template-columns:1fr 1fr">
+  <div class="pos dashGrid">
     <div class="panel"><h2>مبيعات آخر 7 أيام</h2>${bars(days,'#1a6fd4')}</div>
     <div class="panel"><h2>مبيعات آخر 6 أشهر</h2>${bars(months,'#f5b041')}</div>
   </div>
@@ -192,10 +266,11 @@ function vDash(){
 }
 function invTable(list){
   if(!list.length)return '<p class="small">لا فواتير بعد.</p>';
-  return `<table><tr><th>الرقم</th><th>التاريخ</th><th>الزبون</th><th>المجموع</th><th>المدفوع</th><th>الحالة</th><th></th></tr>`+
+  return `<div class="tableWrap"><table><tr><th>الرقم</th><th>التاريخ</th><th>الزبون</th><th>النوع</th><th>المجموع</th><th>المدفوع</th><th>الحالة</th><th></th></tr>`+
   list.map(i=>{const rest=i.total-i.paid;const st=rest<=0?'<span class="badge b-green">مدفوعة</span>':i.paid>0?'<span class="badge b-orange">جزئية</span>':'<span class="badge b-red">آجلة</span>';
-    return `<tr><td>${i.number}</td><td>${i.date}</td><td>${esc(cust(i.customerId)?.name||'زبون')}</td><td>${fmt(i.total)}</td><td>${fmt(i.paid)}</td><td>${st}</td>
-    <td><button class="btn light" onclick="invDetails('${i.id}')">تفاصيل</button></td></tr>`}).join('')+'</table>';
+    const tp=saleTypeOf(i)==='debt'?'<span class="badge b-orange">📒 دين</span>':'<span class="badge b-green">💵 نقدي</span>';
+    return `<tr><td>${i.number}</td><td>${i.date}</td><td>${esc(cust(i.customerId)?.name||'زبون')}</td><td>${tp}</td><td>${fmt(i.total)}</td><td>${fmt(i.paid)}</td><td>${st}</td>
+    <td><button class="btn light" onclick="invDetails('${i.id}')">تفاصيل</button></td></tr>`}).join('')+'</table></div>';
 }
 function vPos(){
   $('main').innerHTML=`<div class="pos"><div>
@@ -203,8 +278,10 @@ function vPos(){
     <button class="btn green" onclick="editProduct()">＋ منتج</button></div>
     <div class="grid" id="posGrid"></div></div>
     <div class="panel"><h2>الفاتورة</h2>
-    <div class="field"><label>الزبون</label><select id="posCust" onchange="cartCustomer=this.value">
-      ${DB.customers.map(c=>`<option value="${c.id}" ${c.id===cartCustomer?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>الزبون</label><div class="custRow"><select id="posCust" onchange="selectCustomer(this.value)">
+      ${DB.customers.map(c=>`<option value="${c.id}" ${c.id===cartCustomer?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+      <button class="btn green" onclick="editCustomer()">＋ زبون</button></div></div>
+    <div id="payTypeBox"></div>
     <div id="cartBox"></div>
     <div class="row"><label>الخصم</label><input id="discount" type="number" value="0" min="0" style="width:110px" oninput="cartBox()">
     <label>المدفوع</label><input id="paid" type="number" value="" min="0" style="width:130px" oninput="cartBox()"></div>
@@ -214,6 +291,29 @@ function vPos(){
     </div></div>`;
   if(!cartCustomer&&DB.customers[0])cartCustomer=DB.customers[0].id;
   posGrid();cartBox();
+}
+function selectCustomer(id){cartCustomer=id;if(isCashCust(id))saleType='cash';const sel=$('posCust');if(sel)sel.value=id;cartBox()}
+function setSaleType(t){if(t==='debt'&&isCashCust(cartCustomer))return;saleType=t;
+  const paidEl=$('paid');if(paidEl)paidEl.value=t==='debt'?'0':'';
+  cartBox()}
+function renderPayType(t){
+  const box=$('payTypeBox');if(!box)return;
+  const c=cust(cartCustomer), cashCust=isCashCust(cartCustomer);
+  const debtNow=c&&!cashCust?Math.max(0,custDebt(c.id)):0;
+  const paidRaw=parseFloat($('paid')?.value);
+  let hint='';
+  if(cashCust)hint='البيع لزبون نقدي يكون <b>نقديًا فقط</b>. للبيع بالدين حدّد زبونًا مسجّلًا أو أضف زبونًا جديدًا.';
+  else if(saleType==='debt'){const p=isNaN(paidRaw)?0:Math.min(Math.max(paidRaw,0),t.total);
+    hint=`سيُضاف إلى دين <b>${esc(c.name)}</b>: <b>${fmt(Math.max(0,t.total-p))}</b> — عدّل «المدفوع» إن دفع جزءًا الآن.`}
+  else{const p=isNaN(paidRaw)?t.total:paidRaw;
+    hint=p>=t.total?`يدفع نقدًا، والباقي له: <b>${fmt(p-t.total)}</b>`:`المدفوع أقل من الإجمالي بمقدار <b>${fmt(t.total-p)}</b> — أكمل المبلغ أو اختر «بيع بالدين».`}
+  box.innerHTML=`<div class="payTypeBox">
+    <div class="payTypeHead"><span>نوع البيع${c&&!cashCust?' — '+esc(c.name):''}</span>
+    ${c&&!cashCust?`<span class="debtNow">دينه الحالي: ${fmt(debtNow)}</span>`:''}</div>
+    <div class="payTypeBtns">
+      <button class="payTypeBtn ${saleType==='cash'?'selCash':''}" onclick="setSaleType('cash')">💵 بيع نقدي</button>
+      <button class="payTypeBtn ${saleType==='debt'?'selDebt':''}" ${cashCust?'disabled':''} onclick="setSaleType('debt')">📒 بيع بالدين</button>
+    </div><div class="payHint">${hint}</div></div>`;
 }
 function posGrid(){
   const q=($('posSearch')?.value||'').trim();
@@ -237,6 +337,7 @@ function cartBox(){
     <td class="cartTotal">${fmt(c.price*c.qty)}</td><td><button class="btn red delBtn" onclick="cart.splice(${i},1);cartBox()">حذف</button></td></tr>`).join('')+'</table>'
     :'<p class="small">السلة فارغة، اضغط على منتج لإضافته.</p>';
   const t=cartTotalsCalc(), paid=parseFloat($('paid')?.value);
+  renderPayType(t);
   const rest=isNaN(paid)?'':paid>=t.total?`الباقي للزبون: <b>${fmt(paid-t.total)}</b>`:`يبقى دينًا: <b>${fmt(t.total-paid)}</b>`;
   $('cartTotals').innerHTML=`<div class="row" style="justify-content:space-between"><span>المجموع الفرعي</span><span>${fmt(t.sub)}</span></div>
   <div class="row" style="justify-content:space-between"><span class="total">الإجمالي</span><span class="total">${fmt(t.total)}</span></div>
@@ -247,22 +348,39 @@ function chQty(i,d){const c=cart[i];c.qty+=d;
 function checkout(print){
   if(!cart.length)return alert('السلة فارغة');
   const t=cartTotalsCalc();let paid=parseFloat($('paid').value);
-  if(isNaN(paid))paid=t.total; paid=Math.max(0,Math.min(paid,t.total));
+  if(saleType==='debt'&&isCashCust(cartCustomer))return alert('البيع بالدين يحتاج تحديد زبون مسجّل');
+  if(isNaN(paid))paid=saleType==='debt'?0:t.total;
+  if(saleType==='cash'&&paid<t.total)return alert(isCashCust(cartCustomer)
+    ?'البيع النقدي يتطلب دفع الإجمالي كاملًا. للبيع بالدين حدّد زبونًا مسجّلًا أولًا.'
+    :'اخترت البيع النقدي والمدفوع أقل من الإجمالي. أكمل المبلغ أو اختر «بيع بالدين».');
+  paid=Math.max(0,Math.min(paid,t.total));
   const inv={id:uid(),number:'INV-'+String(DB.invoices.length+1).padStart(4,'0'),date:today(),
     customerId:cartCustomer||DB.customers[0]?.id,items:JSON.parse(JSON.stringify(cart)),
-    discount:t.disc,total:t.total,paid};
+    discount:t.disc,total:t.total,paid,saleType};
   cart.forEach(c=>{prod(c.productId).qty-=c.qty});
-  DB.invoices.push(inv);cart=[];save();render();
+  DB.invoices.push(inv);cart=[];saleType='cash';save();render();
   if(print)printInvoice(inv);else alert('حُفظت الفاتورة '+inv.number);
 }
 function printInvoice(inv){
-  $('printArea').innerHTML=`<div dir="rtl" style="font-family:CairoNum,Amiri;padding:30px">
-  <h2 style="text-align:center">${esc(DB.settings.shop)}</h2>
-  <p>فاتورة ${inv.number} — ${inv.date} — الزبون: ${esc(cust(inv.customerId)?.name||'')}</p>
-  <table border="1" cellspacing="0" cellpadding="8" width="100%"><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
+  const c=cust(inv.customerId), type=saleTypeOf(inv), remain=Math.max(0,inv.total-inv.paid);
+  const sub=inv.items.reduce((sum,it)=>sum+it.price*it.qty,0);
+  $('printArea').innerHTML=`<div class="invoicePrint" dir="rtl">
+  <div class="invHead"><p class="invShop">${esc(DB.settings.shop)}</p><p class="invTitle">فاتورة بيع</p></div>
+  <div class="invMeta"><span>رقم الفاتورة: <b>${inv.number}</b></span><span>التاريخ: <b dir="ltr">${inv.date}</b></span>
+  <span>الزبون: <b>${esc(c?.name||'زبون')}</b>${c?.phone?' — '+esc(c.phone):''}</span>
+  <span class="invType ${type}">${type==='debt'?'📒 بيع بالدين':'💵 بيع نقدي'}</span></div>
+  <table><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
   ${inv.items.map(it=>`<tr><td>${esc(prod(it.productId)?.name||'منتج')}</td><td>${it.qty}</td><td>${fmt(it.price)}</td><td>${fmt(it.price*it.qty)}</td></tr>`).join('')}
-  </table><p>الخصم: ${fmt(inv.discount||0)}<br><b>الإجمالي: ${fmt(inv.total)}</b><br>المدفوع: ${fmt(inv.paid)}<br>المتبقي: ${fmt(inv.total-inv.paid)}</p>
-  <p style="text-align:center">شكرًا لزيارتكم</p></div>`;
+  </table>
+  <div class="invTotals">
+    <div><span>المجموع الفرعي</span><span>${fmt(sub)}</span></div>
+    ${inv.discount?`<div><span>الخصم</span><span>− ${fmt(inv.discount)}</span></div>`:''}
+    <div class="grand"><span>الإجمالي</span><span>${fmt(inv.total)}</span></div>
+    <div><span>المدفوع</span><span>${fmt(inv.paid)}</span></div>
+    ${remain>0?`<div class="remain"><span>المتبقي دينًا</span><span>${fmt(remain)}</span></div>`
+      :`<div class="paidFull"><span>الحالة</span><span>مدفوعة بالكامل ✓</span></div>`}
+  </div>
+  <p class="invThanks">شكرًا لزيارتكم، ومرحبًا بكم دائمًا في ${esc(DB.settings.shop)}</p></div>`;
   window.print();
 }
 function vProducts(){
@@ -272,11 +390,11 @@ function vProducts(){
 }
 function vProductsRows(){const q=($('pSearch')?.value||'').trim();
   const list=DB.products.filter(p=>!q||p.name.includes(q)||p.barcode.includes(q));
-  $('pRows').innerHTML=`<table><tr><th>الاسم</th><th>الباركود</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>الحالة</th><th></th></tr>`+
+  $('pRows').innerHTML=`<div class="tableWrap"><table><tr><th>الاسم</th><th>الباركود</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>الحالة</th><th></th></tr>`+
   list.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.barcode)}</td><td>${fmt(p.buy)}</td><td>${fmt(p.sell)}</td><td>${p.qty}</td>
   <td>${p.qty<=0?'<span class="badge b-red">نفد</span>':p.qty<=p.min?'<span class="badge b-orange">منخفض</span>':'<span class="badge b-green">متوفر</span>'}</td>
   <td><button class="btn light" onclick="editProduct('${p.id}')">تعديل</button>
-  <button class="btn red" onclick="delProduct('${p.id}')">حذف</button></td></tr>`).join('')+'</table>';
+  <button class="btn red" onclick="delProduct('${p.id}')">حذف</button></td></tr>`).join('')+'</table></div>';
 }
 function editProduct(id){const p=id?prod(id):{name:'',barcode:'',buy:0,sell:0,qty:0,min:5};
   modal(`<h3>${id?'تعديل':'إضافة'} منتج</h3>
@@ -296,11 +414,11 @@ function delProduct(id){if(!confirm('حذف هذا المنتج؟'))return;
   DB.products=DB.products.filter(p=>p.id!==id);save();render();}
 function vInvoices(){$('main').innerHTML=`<div class="panel"><h2>الفواتير</h2>${invTable([...DB.invoices].reverse())}</div>`}
 function invDetails(id){const i=DB.invoices.find(x=>x.id===id);if(!i)return;
-  modal(`<h3>فاتورة ${i.number}</h3><p class="small">${i.date} — ${esc(cust(i.customerId)?.name||'')}</p>
-  <table><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
-  ${i.items.map(it=>`<tr><td>${esc(prod(it.productId)?.name||'منتج محذوف')}</td><td>${it.qty}</td><td>${fmt(it.price)}</td><td>${fmt(it.price*it.qty)}</td></tr>`).join('')}</table>
+  modal(`<h3>فاتورة ${i.number}</h3><p class="small">${i.date} — ${esc(cust(i.customerId)?.name||'')} — ${saleTypeOf(i)==='debt'?'📒 بيع بالدين':'💵 بيع نقدي'}</p>
+  <div class="tableWrap"><table><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
+  ${i.items.map(it=>`<tr><td>${esc(prod(it.productId)?.name||'منتج محذوف')}</td><td>${it.qty}</td><td>${fmt(it.price)}</td><td>${fmt(it.price*it.qty)}</td></tr>`).join('')}</table></div>
   <p>الخصم: ${fmt(i.discount||0)}<br><b>الإجمالي: ${fmt(i.total)}</b> — المدفوع: ${fmt(i.paid)} — المتبقي: ${fmt(i.total-i.paid)}</p>
-  <div class="row"><button class="btn" onclick="printInvoice(DB.invoices.find(x=>x.id==='${id}'))">طباعة</button>
+  <div class="row"><button class="btn" onclick="printInvoice(DB.invoices.find(x=>x.id==='${id}'))">🖨 طباعة الفاتورة</button>
   <button class="btn red" onclick="returnInvoice('${id}')">إرجاع/حذف</button>
   <button class="btn gray" onclick="closeModal()">إغلاق</button></div>`);}
 function returnInvoice(id){if(!confirm('إرجاع الفاتورة وإعادة المنتجات للمخزون؟'))return;
@@ -310,12 +428,12 @@ function returnInvoice(id){if(!confirm('إرجاع الفاتورة وإعادة
 function vCustomers(){
   $('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>الزبائن والديون</h2>
   <button class="btn orange" onclick="editCustomer()">＋ زبون جديد</button></div>
-  <table><tr><th>الاسم</th><th>الهاتف</th><th>الدين المتبقي</th><th></th></tr>
+  <div class="tableWrap"><table><tr><th>الاسم</th><th>الهاتف</th><th>الدين المتبقي</th><th></th></tr>
   ${DB.customers.map(c=>{const d=custDebt(c.id);return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td>
   <td>${d>0?`<span class="badge b-red">${fmt(d)}</span>`:'<span class="badge b-green">لا دين</span>'}</td>
   <td>${d>0?`<button class="btn green" onclick="payDebt('${c.id}')">تسديد</button>`:''}
   <button class="btn light" onclick="editCustomer('${c.id}')">تعديل</button>
-  <button class="btn red" onclick="delCustomer('${c.id}')">حذف</button></td></tr>`}).join('')}</table></div>`;
+  <button class="btn red" onclick="delCustomer('${c.id}')">حذف</button></td></tr>`}).join('')}</table></div></div>`;
 }
 function editCustomer(id){const c=id?cust(id):{name:'',phone:''};
   modal(`<h3>${id?'تعديل':'إضافة'} زبون</h3>
@@ -325,7 +443,8 @@ function editCustomer(id){const c=id?cust(id):{name:'',phone:''};
   <button class="btn gray" onclick="closeModal()">إلغاء</button></div>`);}
 function saveCustomer(id){const name=$('f_name').value.trim();if(!name)return alert('أدخل الاسم');
   if(id)Object.assign(cust(id),{name,phone:$('f_phone').value.trim()});
-  else DB.customers.push({id:uid(),name,phone:$('f_phone').value.trim()});
+  else{const nc={id:uid(),name,phone:$('f_phone').value.trim()};DB.customers.push(nc);
+    if(view==='pos')cartCustomer=nc.id;}
   save();closeModal();render();}
 function delCustomer(id){if(custDebt(id)>0)return alert('لا يمكن حذف زبون عليه دين');
   if(!confirm('حذف الزبون؟'))return;DB.customers=DB.customers.filter(c=>c.id!==id);save();render();}
@@ -341,14 +460,14 @@ function vSuppliers(){
   $('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>الموردون</h2>
   <span><button class="btn orange" onclick="editSupplier()">＋ مورد</button>
   <button class="btn green" onclick="newPurchase()">＋ عملية شراء</button></span></div>
-  <table><tr><th>الاسم</th><th>الهاتف</th><th>إجمالي المشتريات</th><th></th></tr>
+  <div class="tableWrap"><table><tr><th>الاسم</th><th>الهاتف</th><th>إجمالي المشتريات</th><th></th></tr>
   ${DB.suppliers.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.phone)}</td>
   <td>${fmt(DB.purchases.filter(p=>p.supplierId===s.id).reduce((a,p)=>a+p.total,0))}</td>
-  <td><button class="btn red" onclick="if(confirm('حذف المورد؟')){DB.suppliers=DB.suppliers.filter(x=>x.id!=='${s.id}');save();render()}">حذف</button></td></tr>`).join('')}</table></div>
+  <td><button class="btn red" onclick="if(confirm('حذف المورد؟')){DB.suppliers=DB.suppliers.filter(x=>x.id!=='${s.id}');save();render()}">حذف</button></td></tr>`).join('')}</table></div></div>
   <div class="panel"><h2>عمليات الشراء</h2>
-  ${DB.purchases.length?`<table><tr><th>التاريخ</th><th>المورد</th><th>المنتج</th><th>الكمية</th><th>المجموع</th></tr>
+  ${DB.purchases.length?`<div class="tableWrap"><table><tr><th>التاريخ</th><th>المورد</th><th>المنتج</th><th>الكمية</th><th>المجموع</th></tr>
   ${[...DB.purchases].reverse().map(p=>`<tr><td>${p.date}</td><td>${esc(DB.suppliers.find(s=>s.id===p.supplierId)?.name||'')}</td>
-  <td>${esc(prod(p.productId)?.name||'')}</td><td>${p.qty}</td><td>${fmt(p.total)}</td></tr>`).join('')}</table>`:'<p class="small">لا مشتريات بعد.</p>'}</div>`;
+  <td>${esc(prod(p.productId)?.name||'')}</td><td>${p.qty}</td><td>${fmt(p.total)}</td></tr>`).join('')}</table></div>`:'<p class="small">لا مشتريات بعد.</p>'}</div>`;
 }
 function editSupplier(){modal(`<h3>إضافة مورد</h3>
   ${field('الاسم','<input id="f_name">')}${field('الهاتف','<input id="f_phone">')}
@@ -371,9 +490,9 @@ function vExpenses(){
   const total=DB.expenses.reduce((s,e)=>s+e.amount,0);
   $('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>المصاريف — المجموع ${fmt(total)}</h2>
   <button class="btn orange" onclick="newExpense()">＋ مصروف</button></div>
-  ${DB.expenses.length?`<table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th></th></tr>
+  ${DB.expenses.length?`<div class="tableWrap"><table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th></th></tr>
   ${[...DB.expenses].reverse().map(e=>`<tr><td>${e.date}</td><td>${esc(e.label)}</td><td>${fmt(e.amount)}</td>
-  <td><button class="btn red" onclick="if(confirm('حذف؟')){DB.expenses=DB.expenses.filter(x=>x.id!=='${e.id}');save();render()}">حذف</button></td></tr>`).join('')}</table>`
+  <td><button class="btn red" onclick="if(confirm('حذف؟')){DB.expenses=DB.expenses.filter(x=>x.id!=='${e.id}');save();render()}">حذف</button></td></tr>`).join('')}</table></div>`
   :'<p class="small">لا مصاريف بعد.</p>'}</div>`;
 }
 function newExpense(){modal(`<h3>مصروف جديد</h3>
@@ -399,8 +518,8 @@ function vReports(){
     <div class="card" style="border-color:#7c3aed"><div class="num">${inv.length}</div><div class="lbl">عدد الفواتير</div></div>
   </div>
   <h2>الأكثر مبيعًا</h2>
-  ${top.length?`<table><tr><th>المنتج</th><th>الكمية المباعة</th></tr>
-  ${top.map(([id,q])=>`<tr><td>${esc(prod(id)?.name||'منتج محذوف')}</td><td>${q}</td></tr>`).join('')}</table>`:'<p class="small">لا مبيعات في هذه الفترة.</p>'}
+  ${top.length?`<div class="tableWrap"><table><tr><th>المنتج</th><th>الكمية المباعة</th></tr>
+  ${top.map(([id,q])=>`<tr><td>${esc(prod(id)?.name||'منتج محذوف')}</td><td>${q}</td></tr>`).join('')}</table></div>`:'<p class="small">لا مبيعات في هذه الفترة.</p>'}
   </div>`;
 }
 function vSettings(){
