@@ -295,7 +295,8 @@ main,.layout,.pos,.pos>*,.panel,.grid>*,.cards>*{min-width:0}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let _uidCounter=0;
+const uid=()=>Date.now().toString(36)+(_uidCounter++).toString(36)+Math.random().toString(36).slice(2,10);
 const today=()=>new Date().toISOString().slice(0,10);
 let DB;
 function seed(){
@@ -307,8 +308,9 @@ function seed(){
     invoices:[],purchases:[],expenses:[],payments:[],demo:true};
 }
 let hadLocalData=false;
-function load(){try{const raw=localStorage.getItem('salesDB');hadLocalData=!!raw;DB=JSON.parse(raw)||seed()}catch(e){DB=seed()}}
-function save(){localStorage.setItem('salesDB',JSON.stringify(DB));scheduleCloudSave()}
+function load(){try{const raw=localStorage.getItem('salesDB');hadLocalData=!!raw;DB=normalizeDB(JSON.parse(raw)||seed())}catch(e){DB=normalizeDB(seed())}}
+let localDirty=false;
+function save(){normalizeDB(DB);localDirty=true;localStorage.setItem('salesDB',JSON.stringify(DB));scheduleCloudSave()}
 const cur=()=>DB.settings.currency||'دج';
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('fr-DZ')+' '+cur();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -316,7 +318,7 @@ const prod=id=>DB.products.find(p=>p.id===id);
 const cust=id=>DB.customers.find(c=>c.id===id);
 const custDebt=id=>DB.invoices.filter(i=>i.customerId===id).reduce((s,i)=>s+(i.total-i.paid),0)-DB.payments.filter(p=>p.customerId===id).reduce((s,p)=>s+p.amount,0);
 let view='dashboard', cart=[], cartCustomer='', reportFrom='', reportTo='', saleType='cash';
-let editInvoiceId=null, editOrigItems=[], posDiscount=0, posPaid='';
+let editInvoiceId=null, editOrigItems=[], posDiscount=0, posPaid='', posPaidTouched=false;
 const editingInv=()=>editInvoiceId?DB.invoices.find(i=>i.id===editInvoiceId):null;
 const origQtyOf=pid=>editOrigItems.filter(it=>it.productId===pid).reduce((s,it)=>s+it.qty,0);
 const availQty=pid=>{const p=prod(pid);return (p?p.qty:0)+(editInvoiceId?origQtyOf(pid):0)};
@@ -400,7 +402,7 @@ function vPos(){
     <div id="payTypeBox"></div>
     <div id="cartBox"></div>
     <div class="row"><label>الخصم</label><input id="discount" type="number" value="${posDiscount}" min="0" style="width:110px" oninput="posDiscount=this.value;cartBox()">
-    <label>المدفوع</label><input id="paid" type="number" value="${posPaid}" min="0" style="width:130px" oninput="posPaid=this.value;cartBox()"></div>
+    <label>المدفوع</label><input id="paid" type="number" value="${posPaid}" min="0" style="width:130px" oninput="onPaidInput(this)"></div>
     <div id="cartTotals"></div>
     <div class="posSaveBtns"><button class="btn orange saveOnly" onclick="checkout(false)">${ed?'حفظ تعديل الفاتورة':'حفظ الفاتورة'}</button>
     <button class="btn ${printPref()==='a4'?'pref':''}" title="طباعة على ورق A4" onclick="checkout(true,'a4')">🖨 ${ed?'حفظ التعديل وطباعة A4':'حفظ وطباعة A4'}</button>
@@ -410,9 +412,10 @@ function vPos(){
   if(!cartCustomer&&DB.customers[0])cartCustomer=DB.customers[0].id;
   posGrid();cartBox();
 }
-function selectCustomer(id){cartCustomer=id;if(isCashCust(id))saleType='cash';const sel=$('posCust');if(sel)sel.value=id;cartBox()}
+function selectCustomer(id){cartCustomer=id;if(isCashCust(id)&&saleType!=='cash'){saleType='cash';posPaid='';posPaidTouched=false;const pe=$('paid');if(pe)pe.value=''}const sel=$('posCust');if(sel)sel.value=id;cartBox()}
+function onPaidInput(el){posPaid=el.value;posPaidTouched=true;cartBox()}
 function setSaleType(t){if(t==='debt'&&isCashCust(cartCustomer))return;saleType=t;
-  posPaid=t==='debt'?'0':'';
+  posPaid=t==='debt'?'0':'';posPaidTouched=t==='debt';
   const paidEl=$('paid');if(paidEl)paidEl.value=posPaid;
   cartBox()}
 function renderPayType(t){
@@ -420,7 +423,7 @@ function renderPayType(t){
   const c=cust(cartCustomer), cashCust=isCashCust(cartCustomer);
   const edInv=editingInv();
   const debtNow=c&&!cashCust?Math.max(0,custDebt(c.id)-(edInv&&edInv.customerId===c.id?Math.max(0,edInv.total-edInv.paid):0)):0;
-  const paidRaw=parseFloat($('paid')?.value);
+  const _pv=$('paid')?.value;const paidRaw=parseFloat(_pv===''||_pv==null?posPaid:_pv);
   let hint='';
   if(cashCust)hint='البيع لزبون نقدي يكون <b>نقديًا فقط</b>. للبيع بالدين حدّد زبونًا مسجّلًا أو أضف زبونًا جديدًا.';
   else if(saleType==='debt'){const p=isNaN(paidRaw)?0:Math.min(Math.max(paidRaw,0),t.total);
@@ -449,7 +452,7 @@ function addCart(id){const p=prod(id);if(!p)return;
   else{if(availQty(id)<=0)return alert('المنتج نفد من المخزون');cart.push({productId:id,qty:1,price:p.sell,buy:p.buy})}
   cartBox();}
 function cartTotalsCalc(){const sub=cart.reduce((s,c)=>s+c.price*c.qty,0);
-  const disc=Math.min(sub,Math.max(0,parseFloat($('discount')?.value??posDiscount)||0));return{sub,disc,total:sub-disc}}
+  const _dv=$('discount')?.value;const disc=Math.min(sub,Math.max(0,parseFloat(_dv===''||_dv==null?posDiscount:_dv)||0));return{sub,disc,total:sub-disc}}
 function cartBox(){
   if(!$('cartBox'))return;
   $('cartBox').innerHTML=cart.length?`<table class="cartTable"><tr><th>المنتج</th><th>الكمية</th><th>المجموع</th><th></th></tr>`+
@@ -457,7 +460,9 @@ function cartBox(){
     <td><span class="qtyBox"><button class="btn light qtyBtn" onclick="chQty(${i},-1)">−</button><span class="qtyNum">${c.qty}</span><button class="btn light qtyBtn" onclick="chQty(${i},1)">＋</button></span></td>
     <td class="cartTotal">${fmt(c.price*c.qty)}</td><td><button class="btn red delBtn" onclick="cart.splice(${i},1);cartBox()">حذف</button></td></tr>`).join('')+'</table>'
     :'<p class="small">السلة فارغة، اضغط على منتج لإضافته.</p>';
-  const t=cartTotalsCalc(), paid=parseFloat($('paid')?.value);
+  const t=cartTotalsCalc();
+  if(saleType==='cash'&&!posPaidTouched){posPaid=t.total;const pe=$('paid');if(pe&&document.activeElement!==pe)pe.value=t.total}
+  const _pv2=$('paid')?.value;const paid=parseFloat(_pv2===''||_pv2==null?posPaid:_pv2);
   renderPayType(t);
   const rest=isNaN(paid)?'':paid>=t.total?`الباقي للزبون: <b>${fmt(paid-t.total)}</b>`:`يبقى دينًا: <b>${fmt(t.total-paid)}</b>`;
   $('cartTotals').innerHTML=`<div class="row" style="justify-content:space-between"><span>المجموع الفرعي</span><span>${fmt(t.sub)}</span></div>
@@ -469,18 +474,20 @@ function chQty(i,d){const c=cart[i];c.qty+=d;
 function checkout(print,printMode){
   if(editInvoiceId)return saveEditedInvoice(print,printMode);
   if(!cart.length)return alert('السلة فارغة');
-  const t=cartTotalsCalc();let paid=parseFloat($('paid').value);
+  const t=cartTotalsCalc();const _cpv=$('paid')?.value;let paid=parseFloat(_cpv===''||_cpv==null?posPaid:_cpv);
   if(saleType==='debt'&&isCashCust(cartCustomer))return alert('البيع بالدين يحتاج تحديد زبون مسجّل');
   if(isNaN(paid))paid=saleType==='debt'?0:t.total;
   if(saleType==='cash'&&paid<t.total)return alert(isCashCust(cartCustomer)
-    ?'البيع النقدي يتطلب دفع الإجمالي كاملًا. للبيع بالدين حدّد زبونًا مسجّلًا أولًا.'
-    :'اخترت البيع النقدي والمدفوع أقل من الإجمالي. أكمل المبلغ أو اختر «بيع بالدين».');
+    ?'البيع النقدي يتطلب دفع الإجمالي كاملًا، والناقص '+fmt(t.total-paid)+'. للبيع بالدين حدّد زبونًا مسجّلًا أولًا.'
+    :'اخترت البيع النقدي والمدفوع أقل من الإجمالي بمقدار '+fmt(t.total-paid)+'. أكمل المدفوع أو حوّل البيع إلى دين.');
   paid=Math.max(0,Math.min(paid,t.total));
-  const stamp=nowStamp();const inv={id:uid(),number:nextInvNum(),date:stamp.date,time:stamp.time,
+  const stamp=nowStamp(),nowMs=Date.now(),invId=uid();
+  const inv={id:invId,uid:invId,number:nextInvNum(),date:stamp.date,time:stamp.time,createdAt:nowMs,updatedAt:nowMs,
     customerId:cartCustomer||DB.customers[0]?.id,items:JSON.parse(JSON.stringify(cart)),
     discount:t.disc,total:t.total,paid,saleType};
   cart.forEach(c=>{const pr=prod(c.productId);if(pr)pr.qty-=c.qty});
-  DB.invoices.push(inv);cart=[];saleType='cash';posDiscount=0;posPaid='';save();render();
+  DB.invoices.push(inv);markInvoiceStockApplied(inv);
+  cart=[];saleType='cash';posDiscount=0;posPaid='';posPaidTouched=false;save();render();
   if(print)printInvoice(inv,printMode);else alert('حُفظت الفاتورة '+invNum(inv.number));
 }
 const printPref=()=>{try{return localStorage.getItem('salesPrintMode')==='58'?'58':'a4'}catch(e){return 'a4'}};
@@ -569,10 +576,10 @@ function editProduct(id){const p=id?prod(id):{name:'',barcode:'',buy:0,sell:0,qt
   <button class="btn gray" onclick="closeModal()">إلغاء</button></div>`);}
 function saveProduct(id){const name=$('f_name').value.trim();if(!name)return alert('أدخل الاسم');
   const data={name,barcode:$('f_barcode').value.trim(),buy:+$('f_buy').value||0,sell:+$('f_sell').value||0,qty:+$('f_qty').value||0,min:+$('f_min').value||0};
-  if(id)Object.assign(prod(id),data);else DB.products.push({id:uid(),...data});
+  if(id)Object.assign(prod(id),data,{updatedAt:Date.now()});else DB.products.push({id:uid(),...data,createdAt:Date.now(),updatedAt:Date.now()});
   save();closeModal();render();}
 function delProduct(id){if(!confirm('حذف هذا المنتج؟'))return;
-  DB.products=DB.products.filter(p=>p.id!==id);save();render();}
+  markDeleted('products',id);DB.products=DB.products.filter(p=>p.id!==id);save();render();}
 function vInvoices(){$('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>الفواتير</h2>
   <span class="headTools"><input id="invSearch" placeholder="ابحث برقم الفاتورة FA000001 أو اسم الزبون..." oninput="vInvoicesRows()"></span></div>
   <div id="invRows"></div></div>`;vInvoicesRows()}
@@ -601,11 +608,12 @@ function editInvoice(id){const i=DB.invoices.find(x=>x.id===id);if(!i)return;
   cartCustomer=i.customerId;
   saleType=saleTypeOf(i);
   posDiscount=i.discount||0;
-  posPaid=i.paid;
+  if(saleType==='cash'&&i.paid>=i.total){posPaid=i.total;posPaidTouched=false}
+  else{posPaid=i.paid;posPaidTouched=true}
   closeModal();view='pos';render();
   window.scrollTo(0,0);
 }
-function clearEditState(){editInvoiceId=null;editOrigItems=[];cart=[];saleType='cash';posDiscount=0;posPaid=''}
+function clearEditState(){editInvoiceId=null;editOrigItems=[];cart=[];saleType='cash';posDiscount=0;posPaid='';posPaidTouched=false}
 function cancelEditInvoice(){clearEditState();render()}
 function saveEditedInvoice(print,printMode){
   const inv=editingInv();if(!inv){clearEditState();render();return}
@@ -614,13 +622,13 @@ function saveEditedInvoice(print,printMode){
     if(!(it.qty>0)||!isFinite(it.qty))return alert('أدخل كمية صحيحة أكبر من صفر لكل منتج');
     if(!(it.price>=0)||!isFinite(it.price))return alert('أدخل سعرًا صحيحًا لكل منتج');
   }
-  const t=cartTotalsCalc();let paid=parseFloat($('paid')?.value??posPaid);
+  const t=cartTotalsCalc();const _epv=$('paid')?.value;let paid=parseFloat(_epv===''||_epv==null?posPaid:_epv);
   if(saleType==='debt'&&isCashCust(cartCustomer))return alert('البيع بالدين يحتاج تحديد زبون مسجّل');
   if(isNaN(paid))paid=saleType==='debt'?0:t.total;
   if(paid<0)return alert('أدخل مبلغًا مدفوعًا صحيحًا');
   if(saleType==='cash'&&paid<t.total)return alert(isCashCust(cartCustomer)
-    ?'البيع النقدي يتطلب دفع الإجمالي كاملًا. للبيع بالدين حدّد زبونًا مسجّلًا أولًا.'
-    :'اخترت البيع النقدي والمدفوع أقل من الإجمالي. أكمل المبلغ أو اختر «بيع بالدين».');
+    ?'البيع النقدي يتطلب دفع الإجمالي كاملًا، والناقص '+fmt(t.total-paid)+'. للبيع بالدين حدّد زبونًا مسجّلًا أولًا.'
+    :'اخترت البيع النقدي والمدفوع أقل من الإجمالي بمقدار '+fmt(t.total-paid)+'. أكمل المدفوع أو حوّل البيع إلى دين.');
   paid=Math.max(0,Math.min(paid,t.total));
   const oldQty={},newQty={};
   editOrigItems.forEach(it=>oldQty[it.productId]=(oldQty[it.productId]||0)+it.qty);
@@ -634,7 +642,7 @@ function saveEditedInvoice(print,printMode){
   }
   inv.customerId=cartCustomer||DB.customers[0]?.id;
   inv.items=JSON.parse(JSON.stringify(cart));
-  inv.discount=t.disc;inv.total=t.total;inv.paid=paid;inv.saleType=saleType;
+  inv.discount=t.disc;inv.total=t.total;inv.paid=paid;inv.saleType=saleType;inv.updatedAt=Date.now();markInvoiceStockApplied(inv);
   const num=invNum(inv.number);
   clearEditState();save();render();
   if(print)printInvoice(inv,printMode);else alert('حُفظ تعديل الفاتورة '+num);
@@ -642,6 +650,7 @@ function saveEditedInvoice(print,printMode){
 function returnInvoice(id){if(!confirm('إرجاع الفاتورة وإعادة المنتجات للمخزون؟'))return;
   const i=DB.invoices.find(x=>x.id===id);
   i.items.forEach(it=>{const p=prod(it.productId);if(p)p.qty+=it.qty});
+  markDeleted('invoices',i.uid||id);if(DB._stockApplied)delete DB._stockApplied[i.uid||id];
   DB.invoices=DB.invoices.filter(x=>x.id!==id);save();closeModal();render();}
 function vCustomers(){
   $('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>الزبائن والديون</h2>
@@ -660,19 +669,19 @@ function editCustomer(id){const c=id?cust(id):{name:'',phone:''};
   <div class="row"><button class="btn green" onclick="saveCustomer('${id||''}')">حفظ</button>
   <button class="btn gray" onclick="closeModal()">إلغاء</button></div>`);}
 function saveCustomer(id){const name=$('f_name').value.trim();if(!name)return alert('أدخل الاسم');
-  if(id)Object.assign(cust(id),{name,phone:$('f_phone').value.trim()});
-  else{const nc={id:uid(),name,phone:$('f_phone').value.trim()};DB.customers.push(nc);
+  if(id)Object.assign(cust(id),{name,phone:$('f_phone').value.trim(),updatedAt:Date.now()});
+  else{const nc={id:uid(),name,phone:$('f_phone').value.trim(),createdAt:Date.now(),updatedAt:Date.now()};DB.customers.push(nc);
     if(view==='pos')cartCustomer=nc.id;}
   save();closeModal();render();}
 function delCustomer(id){if(custDebt(id)>0)return alert('لا يمكن حذف زبون عليه دين');
-  if(!confirm('حذف الزبون؟'))return;DB.customers=DB.customers.filter(c=>c.id!==id);save();render();}
+  if(!confirm('حذف الزبون؟'))return;markDeleted('customers',id);DB.customers=DB.customers.filter(c=>c.id!==id);save();render();}
 function payDebt(id){const d=custDebt(id);
   modal(`<h3>تسديد دين ${esc(cust(id).name)}</h3><p>المتبقي: <b>${fmt(d)}</b></p>
   ${field('مبلغ التسديد',`<input id="f_amount" type="number" value="${d}" max="${d}">`)}
   <div class="row"><button class="btn green" onclick="savePayment('${id}')">تسديد</button>
   <button class="btn gray" onclick="closeModal()">إلغاء</button></div>`);}
 function savePayment(id){const a=+$('f_amount').value||0;if(a<=0)return alert('أدخل مبلغًا صحيحًا');
-  DB.payments.push({id:uid(),customerId:id,amount:Math.min(a,custDebt(id)),date:today()});
+  DB.payments.push({id:uid(),customerId:id,amount:Math.min(a,custDebt(id)),date:today(),createdAt:Date.now(),updatedAt:Date.now()});
   save();closeModal();render();}
 function vSuppliers(){
   $('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>الموردون</h2>
@@ -681,15 +690,16 @@ function vSuppliers(){
   <div class="tableWrap"><table class="mCards"><tr><th>الاسم</th><th>الهاتف</th><th>إجمالي المشتريات</th><th></th></tr>
   ${DB.suppliers.map(s=>`<tr><td>${esc(s.name)}</td><td data-l="الهاتف:">${esc(s.phone)||'—'}</td>
   <td data-l="المشتريات:">${fmt(DB.purchases.filter(p=>p.supplierId===s.id).reduce((a,p)=>a+p.total,0))}</td>
-  <td class="act"><button class="btn red" onclick="if(confirm('حذف المورد؟')){DB.suppliers=DB.suppliers.filter(x=>x.id!=='${s.id}');save();render()}">حذف</button></td></tr>`).join('')}</table></div></div>
+  <td class="act"><button class="btn red" onclick="delSupplier('${s.id}')">حذف</button></td></tr>`).join('')}</table></div></div>
   <div class="panel"><h2>عمليات الشراء</h2>
   ${DB.purchases.length?`<div class="tableWrap"><table class="mCards"><tr><th>التاريخ</th><th>المورد</th><th>المنتج</th><th>الكمية</th><th>المجموع</th></tr>
   ${[...DB.purchases].reverse().map(p=>`<tr><td>${esc(prod(p.productId)?.name||'منتج')}</td><td data-l="المورد:">${esc(DB.suppliers.find(s=>s.id===p.supplierId)?.name||'')}</td>
   <td data-l="التاريخ:"><span class="onlyDesk">${p.date}</span><span class="onlyMob">${shortDate(p.date)}</span></td><td data-l="الكمية:">${p.qty}</td><td data-l="المجموع:"><b>${fmt(p.total)}</b></td></tr>`).join('')}</table></div>`:'<p class="small">لا مشتريات بعد.</p>'}</div>`;
 }
+function delSupplier(id){if(!confirm('حذف المورد؟'))return;markDeleted('suppliers',id);DB.suppliers=DB.suppliers.filter(x=>x.id!==id);save();render()}
 function editSupplier(){modal(`<h3>إضافة مورد</h3>
   ${field('الاسم','<input id="f_name">')}${field('الهاتف','<input id="f_phone">')}
-  <div class="row"><button class="btn green" onclick="if(!$('f_name').value.trim())alert('أدخل الاسم');else{DB.suppliers.push({id:uid(),name:$('f_name').value.trim(),phone:$('f_phone').value.trim()});save();closeModal();render()}">حفظ</button>
+  <div class="row"><button class="btn green" onclick="if(!$('f_name').value.trim())alert('أدخل الاسم');else{DB.suppliers.push({id:uid(),name:$('f_name').value.trim(),phone:$('f_phone').value.trim(),createdAt:Date.now(),updatedAt:Date.now()});save();closeModal();render()}">حفظ</button>
   <button class="btn gray" onclick="closeModal()">إلغاء</button></div>`)}
 function newPurchase(){if(!DB.suppliers.length||!DB.products.length)return alert('أضف موردًا ومنتجًا أولًا');
   modal(`<h3>عملية شراء جديدة</h3>
@@ -701,8 +711,9 @@ function newPurchase(){if(!DB.suppliers.length||!DB.products.length)return alert
   <button class="btn gray" onclick="closeModal()">إلغاء</button></div>`)}
 function savePurchase(){const qty=+$('f_qty').value||0,price=+$('f_price').value||0;
   if(qty<=0)return alert('أدخل كمية صحيحة');
-  const p=prod($('f_prod').value);p.qty+=qty;if(price>0)p.buy=price;
-  DB.purchases.push({id:uid(),supplierId:$('f_sup').value,productId:p.id,qty,price,total:qty*price,date:today()});
+  const p=prod($('f_prod').value);p.qty+=qty;if(price>0)p.buy=price;p.updatedAt=Date.now();
+  const pur={id:uid(),supplierId:$('f_sup').value,productId:p.id,qty,price,total:qty*price,date:today(),createdAt:Date.now(),updatedAt:Date.now()};
+  DB.purchases.push(pur);normalizeDB(DB);DB._stockAppliedPurchases[pur.id]=qty;
   save();closeModal();render();}
 function vExpenses(){
   const total=DB.expenses.reduce((s,e)=>s+e.amount,0);
@@ -710,13 +721,14 @@ function vExpenses(){
   <button class="btn orange" onclick="newExpense()">＋ مصروف</button></div>
   ${DB.expenses.length?`<div class="tableWrap"><table class="mCards"><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th></th></tr>
   ${[...DB.expenses].reverse().map(e=>`<tr><td>${esc(e.label)}</td><td data-l="التاريخ:"><span class="onlyDesk">${e.date}</span><span class="onlyMob">${shortDate(e.date)}</span></td><td data-l="المبلغ:"><b>${fmt(e.amount)}</b></td>
-  <td class="act"><button class="btn red" onclick="if(confirm('حذف؟')){DB.expenses=DB.expenses.filter(x=>x.id!=='${e.id}');save();render()}">حذف</button></td></tr>`).join('')}</table></div>`
+  <td class="act"><button class="btn red" onclick="delExpense('${e.id}')">حذف</button></td></tr>`).join('')}</table></div>`
   :'<p class="small">لا مصاريف بعد.</p>'}</div>`;
 }
+function delExpense(id){if(!confirm('حذف؟'))return;markDeleted('expenses',id);DB.expenses=DB.expenses.filter(x=>x.id!==id);save();render()}
 function newExpense(){modal(`<h3>مصروف جديد</h3>
   ${field('البيان','<input id="f_label" placeholder="كراء، كهرباء، نقل...">')}
   ${field('المبلغ','<input id="f_amount" type="number">')}
-  <div class="row"><button class="btn green" onclick="if(!$('f_label').value.trim()||!(+$('f_amount').value>0))alert('أدخل البيان والمبلغ');else{DB.expenses.push({id:uid(),label:$('f_label').value.trim(),amount:+$('f_amount').value,date:today()});save();closeModal();render()}">حفظ</button>
+  <div class="row"><button class="btn green" onclick="if(!$('f_label').value.trim()||!(+$('f_amount').value>0))alert('أدخل البيان والمبلغ');else{DB.expenses.push({id:uid(),label:$('f_label').value.trim(),amount:+$('f_amount').value,date:today(),createdAt:Date.now(),updatedAt:Date.now()});save();closeModal();render()}">حفظ</button>
   <button class="btn gray" onclick="closeModal()">إلغاء</button></div>`)}
 function vReports(){
   const inv=DB.invoices.filter(i=>(!reportFrom||i.date>=reportFrom)&&(!reportTo||i.date<=reportTo));
@@ -744,7 +756,7 @@ function vSettings(){
   $('main').innerHTML=`<div class="panel"><h2>الإعدادات</h2>
   ${field('اسم المحل',`<input id="s_shop" value="${esc(DB.settings.shop)}">`)}
   ${field('العملة',`<input id="s_cur" value="${esc(DB.settings.currency)}">`)}
-  <div class="row"><button class="btn green" onclick="DB.settings.shop=$('s_shop').value.trim()||DB.settings.shop;DB.settings.currency=$('s_cur').value.trim()||'دج';save();render();alert('حُفظت الإعدادات')">حفظ</button></div>
+  <div class="row"><button class="btn green" onclick="DB.settings.shop=$('s_shop').value.trim()||DB.settings.shop;DB.settings.currency=$('s_cur').value.trim()||'دج';DB.settingsUpdatedAt=Date.now();save();render();alert('حُفظت الإعدادات')">حفظ</button></div>
   <hr><h2>النسخة الاحتياطية</h2>
   <div class="row"><button class="btn" onclick="exportDB()">تصدير نسخة احتياطية</button>
   <button class="btn light" onclick="$('importFile').click()">استيراد نسخة</button></div>
@@ -759,12 +771,204 @@ function exportDB(){const blob=new Blob([JSON.stringify(DB,null,2)],{type:'appli
   a.download='sales-backup-'+today()+'.json';a.click();}
 $('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;
   f.text().then(t=>{try{const d=JSON.parse(t);
-    if(!d.products||!d.invoices)throw 0;DB=d;save();render();alert('استُعيدت النسخة الاحتياطية')}
+    if(!d.products||!d.invoices)throw 0;const prev=DB;DB=normalizeDB(d);DB.resetAt=Date.now();
+    for(const col of MERGE_COLLECTIONS){const keep=new Set((DB[col]||[]).map(r=>col==='invoices'?(r.uid||r.id):r.id));
+      for(const r of (prev[col]||[])){const k=col==='invoices'?(r.uid||r.id):r.id;if(!keep.has(k))DB.deleted[col][k]=Date.now()}}
+    save();render();alert('استُعيدت النسخة الاحتياطية')}
     catch(_){alert('ملف غير صالح')}});e.target.value='';};
 function wipeData(){if(!confirm('سيُحذف كل شيء نهائيًا. متأكد؟'))return;
-  DB={settings:DB.settings,products:[],customers:[{id:uid(),name:'زبون نقدي',phone:''}],
-  suppliers:[],invoices:[],purchases:[],expenses:[],payments:[]};
+  const old=DB,now=Date.now();
+  DB=normalizeDB({settings:old.settings,settingsUpdatedAt:now,resetAt:now,products:[],
+  customers:[{id:uid(),name:'زبون نقدي',phone:'',createdAt:now,updatedAt:now}],
+  suppliers:[],invoices:[],purchases:[],expenses:[],payments:[],deleted:old.deleted||{}});
+  for(const col of MERGE_COLLECTIONS)for(const r of (old[col]||[]))
+    DB.deleted[col][col==='invoices'?(r.uid||r.id):r.id]=now;
   clearEditState();save();render();}
+/* ===== دمج البيانات عند المزامنة (بيع دون إنترنت من جهازين) ===== */
+const MERGE_COLLECTIONS=['products','customers','suppliers','invoices','purchases','expenses','payments'];
+function cloneJSON(x){return JSON.parse(JSON.stringify(x??null))}
+function recordKey(col,r){return col==='invoices'?(r.uid||r.id):r.id}
+function recordTime(r){return Math.max(+r.updatedAt||0,+r.numberUpdatedAt||0)}
+function invoiceCreatedAt(i){
+  if(+i.createdAt)return +i.createdAt;
+  const t=Date.parse(String(i.date||'')+'T'+(invTime(i)||'00:00:00'));
+  return isNaN(t)?0:t;
+}
+function itemsQtyMap(items){const m={};for(const it of (items||[]))m[it.productId]=(m[it.productId]||0)+(+it.qty||0);return m}
+function normalizeDB(db){
+  if(!db||typeof db!=='object')db={};
+  db.settings=db.settings||{shop:'محلي التجاري',currency:'دج'};
+  db.settingsUpdatedAt=+db.settingsUpdatedAt||0;
+  db.resetAt=+db.resetAt||0;
+  db.deleted=db.deleted||{};
+  db._stockApplied=db._stockApplied||{};
+  db._stockAppliedPurchases=db._stockAppliedPurchases||{};
+  for(const col of MERGE_COLLECTIONS){
+    if(!Array.isArray(db[col]))db[col]=[];
+    if(!db.deleted[col]||typeof db.deleted[col]!=='object')db.deleted[col]={};
+    for(const r of db[col]){
+      if(col==='invoices'&&!r.id&&r.uid)r.id=r.uid;
+      if(!r.id)r.id=uid();
+      if(col==='invoices'){
+        r.uid=r.id;
+        r.createdAt=invoiceCreatedAt(r);
+        if(!+r.updatedAt)r.updatedAt=r.createdAt;
+        if(!(r.uid in db._stockApplied))db._stockApplied[r.uid]=itemsQtyMap(r.items);
+      }else{
+        r.createdAt=+r.createdAt||0;
+        r.updatedAt=+r.updatedAt||0;
+        if(col==='purchases'&&!(r.id in db._stockAppliedPurchases))
+          db._stockAppliedPurchases[r.id]=+r.qty||0;
+      }
+    }
+  }
+  return db;
+}
+function markDeleted(col,key){
+  normalizeDB(DB);
+  DB.deleted[col][key]=Date.now();
+}
+function markInvoiceStockApplied(inv){
+  normalizeDB(DB);
+  DB._stockApplied[inv.uid||inv.id]=itemsQtyMap(inv.items);
+}
+function chooseRecord(local,remote){
+  if(!local)return{rec:cloneJSON(remote),side:'remote'};
+  if(!remote)return{rec:cloneJSON(local),side:'local'};
+  const lt=recordTime(local),rt=recordTime(remote);
+  if(lt!==rt)return lt>rt?{rec:cloneJSON(local),side:'local'}:{rec:cloneJSON(remote),side:'remote'};
+  const lj=JSON.stringify(local),rj=JSON.stringify(remote);
+  if(lj===rj)return{rec:cloneJSON(local),side:'local',tie:true};
+  return lj>rj?{rec:cloneJSON(local),side:'local'}:{rec:cloneJSON(remote),side:'remote'};
+}
+function mergeCollection(col,localDb,remoteDb,deleted){
+  const localMap=new Map((localDb[col]||[]).map(r=>[recordKey(col,r),r]));
+  const remoteMap=new Map((remoteDb[col]||[]).map(r=>[recordKey(col,r),r]));
+  const records=[],sides=new Map(),deletedKeys=new Set();
+  for(const key of new Set([...localMap.keys(),...remoteMap.keys()])){
+    const chosen=chooseRecord(localMap.get(key),remoteMap.get(key));
+    const deletedAt=+deleted[col][key]||0;
+    if(deletedAt&&deletedAt>=recordTime(chosen.rec)){deletedKeys.add(key);continue}
+    records.push(chosen.rec);sides.set(key,chosen);
+  }
+  records.sort((a,b)=>(+a.createdAt||0)-(+b.createdAt||0)||String(recordKey(col,a)).localeCompare(String(recordKey(col,b))));
+  return{records,sides,deletedKeys};
+}
+function mergeDBs(localIn,remoteIn){
+  const localDb=normalizeDB(cloneJSON(localIn)||{});
+  const remoteDb=normalizeDB(cloneJSON(remoteIn)||{});
+  const deleted={};
+  for(const col of MERGE_COLLECTIONS){
+    deleted[col]={};
+    for(const src of [localDb.deleted[col],remoteDb.deleted[col]])
+      for(const [k,v] of Object.entries(src||{}))deleted[col][k]=Math.max(+deleted[col][k]||0,+v||0);
+  }
+  const merged=cloneJSON(localDb);
+  merged.deleted=deleted;
+  merged.resetAt=Math.max(localDb.resetAt||0,remoteDb.resetAt||0);
+  merged.demo=!!(localDb.demo&&remoteDb.demo);
+  const settingsSide=(localDb.settingsUpdatedAt||0)>=(remoteDb.settingsUpdatedAt||0)?localDb:remoteDb;
+  merged.settings=cloneJSON(settingsSide.settings);
+  merged.settingsUpdatedAt=Math.max(localDb.settingsUpdatedAt||0,remoteDb.settingsUpdatedAt||0);
+
+  const parts={};
+  for(const col of MERGE_COLLECTIONS){
+    parts[col]=mergeCollection(col,localDb,remoteDb,deleted);
+    merged[col]=parts[col].records;
+  }
+
+  /* إعادة ترقيم الفواتير المكررة الرقم: الأقدم إنشاءً تبقى برقمها */
+  const renumbered=[];
+  const bySeq=new Map();
+  for(const inv of merged.invoices){
+    const seq=invSeq(inv.number);
+    if(!bySeq.has(seq))bySeq.set(seq,[]);
+    bySeq.get(seq).push(inv);
+  }
+  let nextSeq=merged.invoices.reduce((m,i)=>Math.max(m,invSeq(i.number)),0)+1;
+  const dupGroups=[...bySeq.values()].filter(g=>g.length>1)
+    .sort((a,b)=>invoiceCreatedAt(a[0])-invoiceCreatedAt(b[0]));
+  for(const group of dupGroups){
+    group.sort((a,b)=>invoiceCreatedAt(a)-invoiceCreatedAt(b)||String(a.uid).localeCompare(String(b.uid)));
+    for(const inv of group.slice(1)){
+      const from=invNum(inv.number);
+      inv.number='FA'+String(nextSeq++).padStart(6,'0');
+      inv.numberUpdatedAt=Math.max(recordTime(inv),...group.map(invoiceCreatedAt))+1;
+      renumbered.push({uid:inv.uid,from,to:invNum(inv.number)});
+    }
+  }
+  merged.invoices.sort((a,b)=>invoiceCreatedAt(a)-invoiceCreatedAt(b)||String(a.uid).localeCompare(String(b.uid)));
+
+  /* المخزون: نبدأ من كمية المنتج المختارة، ثم نخصم/نعيد فرق الفواتير والمشتريات
+     التي لم تكن مطبقة على جهة المنتج المختارة، مرة واحدة فقط بفضل خرائط التتبع. */
+  const desiredInvQty=new Map(merged.invoices.map(i=>[i.uid,itemsQtyMap(i.items)]));
+  const desiredPurQty=new Map(merged.purchases.map(p=>[p.id,+p.qty||0]));
+  const appliedTotal=(db)=>{
+    let s=0;
+    for(const uidKey of desiredInvQty.keys())s+=Object.values(db._stockApplied[uidKey]||{}).reduce((a,b)=>a+b,0);
+    for(const pid of desiredPurQty.keys())s+=+db._stockAppliedPurchases[pid]||0;
+    return s;
+  };
+  for(const product of merged.products){
+    const chosen=parts.products.sides.get(product.id);
+    let side=chosen?chosen.side:'local';
+    if(chosen&&chosen.tie&&appliedTotal(remoteDb)>appliedTotal(localDb))side='remote';
+    const supplierDb=side==='remote'?remoteDb:localDb;
+    let qty=+product.qty||0;
+    for(const [uidKey,qtyMap] of desiredInvQty){
+      const desired=+qtyMap[product.id]||0;
+      const applied=+(supplierDb._stockApplied[uidKey]||{})[product.id]||0;
+      qty-=desired-applied;
+    }
+    for(const [uidKey,qtyMap] of Object.entries(supplierDb._stockApplied||{})){
+      if(!desiredInvQty.has(uidKey))qty+=+qtyMap[product.id]||0;
+    }
+    for(const pur of merged.purchases){
+      if(pur.productId!==product.id)continue;
+      const applied=+supplierDb._stockAppliedPurchases[pur.id]||0;
+      qty+=(+pur.qty||0)-applied;
+    }
+    for(const [purId,appliedQty] of Object.entries(supplierDb._stockAppliedPurchases||{})){
+      if(desiredPurQty.has(purId))continue;
+      const pur=(supplierDb.purchases||[]).find(p=>p.id===purId);
+      if(pur&&pur.productId===product.id)qty-=+appliedQty||0;
+    }
+    product.qty=qty;
+  }
+  merged._stockApplied={};
+  for(const [uidKey,qtyMap] of desiredInvQty)merged._stockApplied[uidKey]=qtyMap;
+  merged._stockAppliedPurchases={};
+  for(const [purId,q] of desiredPurQty)merged._stockAppliedPurchases[purId]=q;
+  return{db:normalizeDB(merged),renumbered};
+}
+function notifyRenumbered(renumbered){
+  if(!renumbered||!renumbered.length)return;
+  let seen=[];
+  try{seen=JSON.parse(localStorage.getItem('salesRenumberNotified')||'[]')}catch(e){}
+  const fresh=renumbered.filter(r=>!seen.includes(r.uid+'|'+r.from+'|'+r.to));
+  if(!fresh.length)return;
+  try{localStorage.setItem('salesRenumberNotified',JSON.stringify([...seen,...fresh.map(r=>r.uid+'|'+r.from+'|'+r.to)]))}catch(e){}
+  alert('تنبيه مزامنة: بسبب البيع دون إنترنت من جهازين تكرر رقم فاتورة، فأُعيد ترقيم '+
+    fresh.map(r=>'الفاتورة '+r.from+' إلى '+r.to).join('، ')+'. لم تضِع أي فاتورة.');
+}
+function handleRemoteDb(remoteIn,first){
+  const remoteDb=normalizeDB(cloneJSON(remoteIn)||{});
+  const untouchedSeed=DB.demo&&!DB.invoices.length&&!DB.purchases.length&&!DB.expenses.length&&!DB.payments.length;
+  const remoteUntouchedSeed=remoteDb.demo&&!remoteDb.invoices.length&&!remoteDb.purchases.length&&!remoteDb.expenses.length&&!remoteDb.payments.length;
+  if(first&&(!hadLocalData||untouchedSeed)){applyRemote(remoteDb);return}
+  if(first&&remoteUntouchedSeed&&!untouchedSeed){render();lastCloudJson=JSON.stringify(remoteDb);localDirty=true;scheduleCloudSave();return}
+  const res=mergeDBs(DB,remoteDb);
+  DB=res.db;
+  const mergedJson=JSON.stringify(DB),remoteJson=JSON.stringify(remoteDb);
+  localStorage.setItem('salesDB',mergedJson);
+  render();
+  notifyRenumbered(res.renumbered);
+  if(mergedJson!==remoteJson){
+    lastCloudJson=remoteJson;localDirty=true;scheduleCloudSave();
+  }else{
+    lastCloudJson=mergedJson;localDirty=false;setSync('محفوظ سحابيًا','ok');
+  }
+}
 /* ===== المزامنة السحابية عبر Firebase ===== */
 let fbAuth=null, fbDb=null, docRef=null, unsubSnap=null, currentUserEmail='';
 let cloudReady=false, saveTimer=null, lastCloudJson='', pendingRemote=null, firstSnapDone=false;
@@ -774,7 +978,7 @@ function configReady(){const c=window.FIREBASE_CONFIG;
 function userIsEditing(){const a=document.activeElement;
   return $('modal').classList.contains('open')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.id!=='importFile')}
 function applyRemote(remoteDb){
-  DB=remoteDb;lastCloudJson=JSON.stringify(DB);
+  DB=normalizeDB(remoteDb);localDirty=false;lastCloudJson=JSON.stringify(DB);
   localStorage.setItem('salesDB',lastCloudJson);
   if(!DB.customers||!DB.customers.length)DB.customers=[{id:uid(),name:'زبون نقدي',phone:''}];
   render();setSync('محفوظ سحابيًا','ok');
@@ -791,11 +995,11 @@ function flushCloudSave(){
   if(json===lastCloudJson){setSync('محفوظ سحابيًا','ok');return Promise.resolve()}
   setSync('جارٍ الحفظ...','busy');
   return docRef.set({db:JSON.parse(json),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
-    .then(()=>{lastCloudJson=json;setSync(navigator.onLine?'محفوظ سحابيًا':'غير متصل — محفوظ على الجهاز',navigator.onLine?'ok':'off')})
+    .then(()=>{lastCloudJson=json;if(JSON.stringify(DB)===json)localDirty=false;setSync(navigator.onLine?'محفوظ سحابيًا':'غير متصل — محفوظ على الجهاز',navigator.onLine?'ok':'off')})
     .catch(e=>{console.warn(e);setSync('غير متصل — محفوظ على الجهاز','off')});
 }
 function tryApplyPending(){
-  if(pendingRemote&&!userIsEditing()){const r=pendingRemote;pendingRemote=null;applyRemote(r)}
+  if(pendingRemote&&!userIsEditing()){const r=pendingRemote;pendingRemote=null;handleRemoteDb(r,false)}
 }
 document.addEventListener('focusout',()=>setTimeout(tryApplyPending,300));
 const _closeModal=closeModal;
@@ -844,7 +1048,7 @@ function initFirebase(){
       const data=snap.data();
       if(!firstSnapDone){
         firstSnapDone=true;cloudReady=true;
-        if(data&&data.db){applyRemote(data.db)}
+        if(data&&data.db){handleRemoteDb(data.db,true)}
         else{ /* أول دخول: البيانات المحلية إن وجدت، وإلا بيانات البداية */
           render();lastCloudJson='';flushCloudSave();
         }
@@ -855,7 +1059,7 @@ function initFirebase(){
       const json=JSON.stringify(data.db);
       if(json===lastCloudJson||json===JSON.stringify(DB))return; /* صدى كتابتنا */
       if(userIsEditing()){pendingRemote=data.db;setSync('يوجد تحديث من جهاز آخر...','busy')}
-      else applyRemote(data.db);
+      else handleRemoteDb(data.db,false);
     },err=>{
       console.warn(err);
       showLogin('تعذّر الوصول إلى بياناتك. تحقق من قواعد Firestore ومن اتصالك ثم أعد التحميل.');
