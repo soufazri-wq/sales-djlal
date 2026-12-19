@@ -60,13 +60,30 @@ input:focus,select:focus{outline:2px solid #93c5fd}
 .field{margin-bottom:12px}.field label{display:block;margin-bottom:4px;color:#111;font-size:17px;font-weight:bold}
 label{color:#111;font-weight:bold}
 .field input,.field select,.field textarea{width:100%}
-.pos{display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:start}
+.pos{display:grid;grid-template-columns:1fr 420px;gap:16px;align-items:start}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.prod{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;cursor:pointer;text-align:center}
-.prod:hover{border-color:#1a6fd4;box-shadow:0 2px 8px rgba(26,111,212,.15)}
+.prod{background:linear-gradient(160deg,#e3edfb,#cfe2fa);border:1px solid #a9c8f2;border-radius:14px;padding:14px;cursor:pointer;text-align:center;transition:transform .08s,box-shadow .15s,border-color .15s}
+.prod:hover{border-color:#1a6fd4;box-shadow:0 3px 10px rgba(26,111,212,.22)}
+.prod:active{transform:scale(.97);box-shadow:inset 0 0 0 2px #1a6fd4}
 .prod .pname{font-size:22px;font-weight:bold;color:#000;line-height:1.35;overflow-wrap:anywhere}
-.prod .p{font-size:20px;font-weight:bold;color:#123a7a}
+.prod .p{font-size:20px;font-weight:bold;color:#0b2f66}
 .prod .stockWord{color:#111;font-size:16px;font-weight:bold}
+.prod .stockNum{color:#111;font-weight:bold}
+.prodImgWrap{height:112px;border-radius:11px;overflow:hidden;margin:-4px -4px 10px;background:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center}
+.prodImgWrap img{width:100%;height:100%;object-fit:cover;display:block}
+.prodImgPlaceholder{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.78);color:#123a7a;border:2px solid rgba(26,111,212,.35);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:bold}
+.productImageBox{border:1px dashed #a9c8f2;background:#f4f8fe;border-radius:14px;padding:12px;text-align:center}
+.productImagePreview{width:128px;height:128px;object-fit:cover;border-radius:14px;border:1px solid #cbd5e1;background:#fff;display:block;margin:0 auto 10px}
+.productImageEmpty{width:128px;height:128px;border-radius:14px;border:1px solid #dbe7f5;background:#fff;color:#123a7a;display:flex;align-items:center;justify-content:center;font-size:44px;margin:0 auto 10px}
+.switchRow{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#f4f8fe;border:1px solid #dbe7f5;border-radius:14px;padding:13px 15px;margin-bottom:14px}
+.switchText{line-height:1.55}.switchText b{display:block;color:#111;font-size:18px}.switchText span{color:#334155;font-size:14.5px}
+.switch{position:relative;flex:0 0 62px;width:62px;height:36px}
+.switch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.switchTrack{position:absolute;inset:0;border-radius:999px;background:#cbd5e1;transition:.2s}
+.switchTrack::after{content:'';position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 7px rgba(15,23,42,.25);transition:.2s}
+.switch input:checked+.switchTrack{background:#16a34a}
+.switch input:checked+.switchTrack::after{transform:translateX(-26px)}
+.switch input:focus-visible+.switchTrack{outline:3px solid #93c5fd;outline-offset:2px}
 .small{font-size:15px;color:#111}
 .total{font-size:24px;font-weight:bold;color:#123a7a}
 #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#eaf1fb,#fff8e1)}
@@ -85,9 +102,11 @@ label{color:#111;font-weight:bold}
 .cartTable{table-layout:fixed;width:100%}
 .cartTable th,.cartTable td{padding:5px 3px;font-size:14px;white-space:nowrap;vertical-align:middle}
 .cartTable th{font-size:14px}
-.cartTable th:nth-child(2),.cartTable td:nth-child(2){width:108px}
-.cartTable th:nth-child(3),.cartTable td:nth-child(3){width:76px}
-.cartTable th:nth-child(4),.cartTable td:nth-child(4){width:52px}
+.cartTable th:nth-child(2),.cartTable td:nth-child(2){width:96px}
+.cartTable th:nth-child(3),.cartTable td:nth-child(3){width:72px}
+.cartTable th:nth-child(4),.cartTable td:nth-child(4){width:76px}
+.cartTable th:nth-child(5),.cartTable td:nth-child(5){width:50px}
+.cartPriceInput{width:64px;max-width:100%;min-height:34px!important;padding:4px 5px;border-radius:8px;text-align:center;font-size:14px;font-weight:bold;color:#0b2f66;background:#fff}
 .cartName{font-size:15px;overflow:hidden;text-overflow:ellipsis}
 .qtyBox{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .qtyBtn{width:30px;height:30px;flex:0 0 30px;padding:0;font-size:17px;line-height:1;border-radius:8px}
@@ -130,7 +149,7 @@ label{color:#111;font-weight:bold}
 .invoicePrint .invTotals .remain{background:#fef2f2;color:#b91c1c;font-weight:bold}
 .invoicePrint .invTotals .paidFull{background:#f0fdf4;color:#15803d;font-weight:bold}
 .invoicePrint .invThanks{text-align:center;margin-top:22px;color:#64748b;font-size:17px;border-top:2px dashed #e8ddc0;padding-top:12px}
-@media(max-width:820px){header{flex-wrap:wrap}.layout{flex-direction:column}aside{width:100%;display:flex;overflow-x:auto;border-left:0;border-bottom:1px solid #e2e8f0}aside button{width:auto;white-space:nowrap}.pos{grid-template-columns:1fr!important}main{padding:12px}h1.title{font-size:26px}.pos .panel{padding:12px}.cartTable th,.cartTable td{padding:4px 2px;font-size:13.5px}.cartTable th{font-size:14.5px}.cartName{font-size:14px}.cartTable th:nth-child(2),.cartTable td:nth-child(2){width:100px}.cartTable th:nth-child(3),.cartTable td:nth-child(3){width:70px}.cartTable th:nth-child(4),.cartTable td:nth-child(4){width:48px}.qtyBtn{width:28px;height:28px;flex-basis:28px}
+@media(max-width:820px){header{flex-wrap:wrap}.layout{flex-direction:column}aside{width:100%;display:flex;overflow-x:auto;border-left:0;border-bottom:1px solid #e2e8f0}aside button{width:auto;white-space:nowrap}.pos{grid-template-columns:1fr!important}main{padding:12px}h1.title{font-size:26px}.pos .panel{padding:12px}.cartTable th,.cartTable td{padding:4px 2px;font-size:13.5px}.cartTable th{font-size:14.5px}.cartName{font-size:14px}.cartTable th,.cartTable td{padding:4px 1px;font-size:12.5px}.cartTable th{font-size:13px}.cartName{font-size:13.5px}.cartTable th:nth-child(2),.cartTable td:nth-child(2){width:82px}.cartTable th:nth-child(3),.cartTable td:nth-child(3){width:62px}.cartTable th:nth-child(4),.cartTable td:nth-child(4){width:62px}.cartTable th:nth-child(5),.cartTable td:nth-child(5){width:42px}.qtyBox{gap:2px}.qtyBtn{width:25px;height:28px;flex-basis:25px;font-size:15px}.qtyNum{min-width:16px}.cartPriceInput{width:58px;min-height:32px!important;padding:3px 2px;font-size:13px}.cartTotal{font-size:12.5px}.delBtn{padding:4px 5px;font-size:12px}.prodImgWrap{height:96px}
 body{font-size:16px;overflow-x:hidden}
 header{gap:6px;padding:8px 10px;position:static}
 header>div:nth-child(2){order:-2;flex:1 1 100%!important;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px}
@@ -333,7 +352,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 let DB;
 function seed(){
   const p=(name,barcode,buy,sell,qty)=>({id:uid(),name,barcode,buy,sell,qty,min:5});
-  return {settings:{shop:'محلي التجاري',currency:'دج'},
+  return {settings:{shop:'محلي التجاري',currency:'دج',showProductImages:true},
     products:[p('سكر 1كغ','6191001',85,100,60),p('زيت 5ل','6191002',520,600,25),p('قهوة 250غ','6191003',280,350,40),p('حليب 1ل','6191004',110,130,8),p('أرز 1كغ','6191005',140,170,35)],
     customers:[{id:uid(),name:'زبون نقدي',phone:''},{id:uid(),name:'أحمد بن يوسف',phone:'0550000000'}],
     suppliers:[{id:uid(),name:'مورّد المواد الغذائية',phone:'0660000000'}],
@@ -518,27 +537,43 @@ function renderPayType(t){
       <button class="payTypeBtn ${saleType==='debt'?'selDebt':''}" ${cashCust?'disabled':''} onclick="setSaleType('debt')">📒 بيع بالدين</button>
     </div><div class="payHint">${hint}</div></div>`;
 }
+const showProductImages=()=>DB.settings.showProductImages!==false;
 function posGrid(){
   const q=($('posSearch')?.value||'').trim();
   const list=DB.products.filter(p=>!q||p.name.includes(q)||p.barcode===q);
+  const withImages=showProductImages();
   $('posGrid').innerHTML=list.map(p=>`<div class="prod" onclick="addCart('${p.id}')">
+    ${withImages?`<div class="prodImgWrap">${p.image?`<img src="${esc(p.image)}" alt="صورة ${esc(p.name)}" loading="lazy">`:`<span class="prodImgPlaceholder">${esc(String(p.name||'؟').trim().charAt(0)||'؟')}</span>`}</div>`:''}
     <div class="pname">${esc(p.name)}</div><div class="p">${fmt(p.sell)}</div>
-    <div class="small" style="font-size:14px"><span class="stockWord">المخزون:</span> ${p.qty}</div></div>`).join('')||'<p class="small">لا منتجات مطابقة.</p>';
+    <div class="small" style="font-size:14px"><span class="stockWord">المخزون:</span> <span class="stockNum">${p.qty}</span></div></div>`).join('')||'<p class="small">لا منتجات مطابقة.</p>';
 }
 function addCart(id){const p=prod(id);if(!p)return;
   const it=cart.find(c=>c.productId===id);
   if(it){if(it.qty>=availQty(id))return notifyWarn('لا مخزون كافٍ');it.qty++}
   else{if(availQty(id)<=0)return notifyWarn('المنتج نفد من المخزون');cart.push({productId:id,qty:1,price:p.sell,buy:p.buy})}
   cartBox();}
-function cartTotalsCalc(){const sub=cart.reduce((s,c)=>s+c.price*c.qty,0);
+function cartTotalsCalc(){const sub=cart.reduce((s,c)=>s+(isFinite(c.price)?c.price:0)*c.qty,0);
   const _dv=$('discount')?.value;const disc=Math.min(sub,Math.max(0,parseFloat(_dv===''||_dv==null?posDiscount:_dv)||0));return{sub,disc,total:sub-disc}}
 function cartBox(){
   if(!$('cartBox'))return;
-  $('cartBox').innerHTML=cart.length?`<table class="cartTable"><tr><th>المنتج</th><th>الكمية</th><th>المجموع</th><th></th></tr>`+
+  $('cartBox').innerHTML=cart.length?`<table class="cartTable"><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th><th></th></tr>`+
     cart.map((c,i)=>`<tr><td class="cartName" title="${esc(prod(c.productId)?.name||'')}">${esc(prod(c.productId)?.name||'')}</td>
-    <td><span class="qtyBox"><button class="btn light qtyBtn" onclick="chQty(${i},-1)">−</button><span class="qtyNum">${c.qty}</span><button class="btn light qtyBtn" onclick="chQty(${i},1)">＋</button></span></td>
-    <td class="cartTotal">${fmt(c.price*c.qty)}</td><td><button class="btn red delBtn" onclick="cart.splice(${i},1);cartBox()">حذف</button></td></tr>`).join('')+'</table>'
+    <td><span class="qtyBox"><button class="btn light qtyBtn" onclick="chQty(${i},-1)" title="إنقاص الكمية">−</button><span class="qtyNum">${c.qty}</span><button class="btn light qtyBtn" onclick="chQty(${i},1)" title="زيادة الكمية">＋</button></span></td>
+    <td><input class="cartPriceInput" id="cartPrice${i}" type="number" min="0" step="any" inputmode="decimal" value="${isFinite(c.price)?c.price:''}" title="سعر بيع الوحدة لهذا الزبون" aria-label="سعر بيع ${esc(prod(c.productId)?.name||'المنتج')}" oninput="setCartPrice(${i},this)"></td>
+    <td class="cartTotal" id="cartLineTotal${i}">${isFinite(c.price)?fmt(c.price*c.qty):'—'}</td><td><button class="btn red delBtn" onclick="cart.splice(${i},1);cartBox()">حذف</button></td></tr>`).join('')+'</table>'
     :'<p class="small">السلة فارغة، اضغط على منتج لإضافته.</p>';
+  updateCartTotals();
+}
+function setCartPrice(i,el){
+  const c=cart[i];if(!c)return;
+  const raw=String(el.value).trim();
+  c.price=raw===''?NaN:parseFloat(raw);
+  const line=$('cartLineTotal'+i);
+  if(line)line.textContent=isFinite(c.price)?fmt(c.price*c.qty):'—';
+  updateCartTotals();
+}
+function updateCartTotals(){
+  if(!$('cartTotals'))return;
   const t=cartTotalsCalc();
   if(saleType==='cash'&&!posPaidTouched){posPaid=t.total;const pe=$('paid');if(pe&&document.activeElement!==pe)pe.value=t.total}
   const _pv2=$('paid')?.value;const paid=parseFloat(_pv2===''||_pv2==null?posPaid:_pv2);
@@ -548,11 +583,17 @@ function cartBox(){
   <div class="row" style="justify-content:space-between"><span class="total">الإجمالي</span><span class="total">${fmt(t.total)}</span></div>
   <div class="row">${rest}</div>`;
 }
-function chQty(i,d){const c=cart[i];c.qty+=d;
-  if(c.qty<=0)cart.splice(i,1);else if(c.qty>availQty(c.productId)){c.qty--;notifyWarn('لا مخزون كافٍ')}cartBox()}
+function chQty(i,d){const c=cart[i];if(!c)return;
+  if(d<0&&c.qty<=1)return;
+  if(d>0&&c.qty>=availQty(c.productId))return notifyWarn('لا مخزون كافٍ');
+  c.qty+=d;cartBox()}
 function checkout(print,printMode){
   if(editInvoiceId)return saveEditedInvoice(print,printMode);
   if(!cart.length)return notifyWarn('السلة فارغة');
+  for(const it of cart){
+    if(!(it.qty>0)||!isFinite(it.qty))return notifyWarn('أدخل كمية صحيحة أكبر من صفر لكل منتج');
+    if(it.price==null||it.price===''||!isFinite(it.price)||it.price<0)return notifyWarn('أدخل سعر بيع صحيحًا غير سالب لكل منتج في السلة');
+  }
   const t=cartTotalsCalc();const _cpv=$('paid')?.value;let paid=parseFloat(_cpv===''||_cpv==null?posPaid:_cpv);
   if(saleType==='debt'&&isCashCust(cartCustomer))return notifyWarn('البيع بالدين يحتاج تحديد زبون مسجّل');
   if(isNaN(paid))paid=saleType==='debt'?0:t.total;
@@ -643,7 +684,52 @@ function vProductsRows(){const q=($('pSearch')?.value||'').trim();
   <td class="act"><button class="btn light" onclick="editProduct('${p.id}')">تعديل</button>
   <button class="btn red" onclick="delProduct('${p.id}')">حذف</button></td></tr>`).join('')+'</table></div>';
 }
-function editProduct(id){const p=id?prod(id):{name:'',barcode:'',buy:0,sell:0,qty:0,min:5};
+let productImageDraft='';
+function productImagePreviewHtml(){
+  return productImageDraft
+    ?`<img class="productImagePreview" src="${esc(productImageDraft)}" alt="معاينة صورة المنتج">`
+    :'<div class="productImageEmpty">🖼️</div>';
+}
+function refreshProductImageBox(){
+  const box=$('productImageBox');if(!box)return;
+  box.innerHTML=`${productImagePreviewHtml()}
+    <div class="row" style="justify-content:center;margin:0">
+      <button type="button" class="btn" onclick="$('f_image').click()">${productImageDraft?'تغيير الصورة':'إضافة صورة'}</button>
+      ${productImageDraft?'<button type="button" class="btn red" onclick="removeProductImage()">حذف الصورة</button>':''}
+    </div>
+    <p class="small" style="margin:8px 0 0">تُصغَّر الصورة وتُضغط تلقائيًا قبل الحفظ والمزامنة.</p>`;
+}
+function removeProductImage(){productImageDraft='';const f=$('f_image');if(f)f.value='';refreshProductImageBox()}
+async function onProductImageSelected(input){
+  const file=input.files&&input.files[0];if(!file)return;
+  if(!String(file.type||'').startsWith('image/')){input.value='';return notifyWarn('اختر ملف صورة صحيحًا')}
+  try{
+    productImageDraft=await compressProductImage(file);
+    refreshProductImageBox();
+  }catch(e){notifyError('تعذّرت قراءة الصورة، جرّب صورة أخرى')}
+  input.value='';
+}
+function compressProductImage(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      try{
+        const max=400,scale=Math.min(1,max/Math.max(img.naturalWidth||1,img.naturalHeight||1));
+        const w=Math.max(1,Math.round((img.naturalWidth||1)*scale));
+        const h=Math.max(1,Math.round((img.naturalHeight||1)*scale));
+        const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg',.82));
+      }catch(e){URL.revokeObjectURL(url);reject(e)}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('image load failed'))};
+    img.src=url;
+  });
+}
+function editProduct(id){const p=id?prod(id):{name:'',barcode:'',buy:0,sell:0,qty:0,min:5,image:''};
+  productImageDraft=p.image||'';
   modal(`<h3>${id?'تعديل':'إضافة'} منتج</h3>
   ${field('الاسم',`<input id="f_name" value="${esc(p.name)}">`)}
   ${field('الباركود',`<input id="f_barcode" value="${esc(p.barcode)}">`)}
@@ -651,10 +737,15 @@ function editProduct(id){const p=id?prod(id):{name:'',barcode:'',buy:0,sell:0,qt
   ${field('سعر البيع',`<input id="f_sell" type="number" value="${p.sell}">`)}
   ${field('الكمية',`<input id="f_qty" type="number" value="${p.qty}">`)}
   ${field('حد تنبيه النفاد',`<input id="f_min" type="number" value="${p.min}">`)}
+  <div class="field"><label>صورة المنتج (اختيارية)</label>
+    <input id="f_image" type="file" accept="image/*" style="display:none" onchange="onProductImageSelected(this)">
+    <div class="productImageBox" id="productImageBox"></div>
+  </div>
   <div class="row"><button class="btn green" onclick="saveProduct('${id||''}')">حفظ</button>
-  <button class="btn gray" onclick="closeModal()">إلغاء</button></div>`);}
+  <button class="btn gray" onclick="closeModal()">إلغاء</button></div>`);
+  refreshProductImageBox();}
 function saveProduct(id){const name=$('f_name').value.trim();if(!name)return notifyWarn('أدخل الاسم');
-  const data={name,barcode:$('f_barcode').value.trim(),buy:+$('f_buy').value||0,sell:+$('f_sell').value||0,qty:+$('f_qty').value||0,min:+$('f_min').value||0};
+  const data={name,barcode:$('f_barcode').value.trim(),buy:+$('f_buy').value||0,sell:+$('f_sell').value||0,qty:+$('f_qty').value||0,min:+$('f_min').value||0,image:productImageDraft||''};
   if(id)Object.assign(prod(id),data,{updatedAt:Date.now()});else DB.products.push({id:uid(),...data,createdAt:Date.now(),updatedAt:Date.now()});
   save();closeModal();render();notifySuccess(id?'حُفظ تعديل المنتج':'أُضيف المنتج '+name)}
 async function delProduct(id){if(!await askConfirm('حذف هذا المنتج؟','نعم، احذف'))return;
@@ -699,7 +790,7 @@ function saveEditedInvoice(print,printMode){
   if(!cart.length)return notifyWarn('لا يمكن حفظ فاتورة بلا منتجات');
   for(const it of cart){
     if(!(it.qty>0)||!isFinite(it.qty))return notifyWarn('أدخل كمية صحيحة أكبر من صفر لكل منتج');
-    if(!(it.price>=0)||!isFinite(it.price))return notifyWarn('أدخل سعرًا صحيحًا لكل منتج');
+    if(it.price==null||it.price===''||!isFinite(it.price)||it.price<0)return notifyWarn('أدخل سعر بيع صحيحًا غير سالب لكل منتج في السلة');
   }
   const t=cartTotalsCalc();const _epv=$('paid')?.value;let paid=parseFloat(_epv===''||_epv==null?posPaid:_epv);
   if(saleType==='debt'&&isCashCust(cartCustomer))return notifyWarn('البيع بالدين يحتاج تحديد زبون مسجّل');
@@ -831,11 +922,25 @@ function vReports(){
   ${top.map(([id,q])=>`<tr><td>${esc(prod(id)?.name||'منتج محذوف')}</td><td data-l="المباعة:"><b>${q}</b></td></tr>`).join('')}</table></div>`:'<p class="small">لا مبيعات في هذه الفترة.</p>'}
   </div>`;
 }
+function setShowProductImages(enabled){
+  DB.settings.showProductImages=!!enabled;
+  DB.settingsUpdatedAt=Date.now();
+  save();
+  const state=$('showImagesState');if(state)state.textContent=enabled?'مفعّلة الآن':'معطّلة الآن للسرعة';
+}
 function vSettings(){
   $('main').innerHTML=`<div class="panel"><h2>الإعدادات</h2>
   ${field('اسم المحل',`<input id="s_shop" value="${esc(DB.settings.shop)}">`)}
   ${field('العملة',`<input id="s_cur" value="${esc(DB.settings.currency)}">`)}
-  <div class="row"><button class="btn green" onclick="DB.settings.shop=$('s_shop').value.trim()||DB.settings.shop;DB.settings.currency=$('s_cur').value.trim()||'دج';DB.settingsUpdatedAt=Date.now();save();render();notifySuccess('حُفظت الإعدادات')">حفظ</button></div>
+  <div class="switchRow">
+    <div class="switchText"><b>إظهار صور المنتجات في نقطة البيع</b>
+    <span>عطّلها إن أردت سرعة أكبر دون صور. <span id="showImagesState">${showProductImages()?'مفعّلة الآن':'معطّلة الآن للسرعة'}</span></span></div>
+    <label class="switch" aria-label="إظهار صور المنتجات في نقطة البيع">
+      <input id="s_showImages" type="checkbox" ${showProductImages()?'checked':''} onchange="setShowProductImages(this.checked)">
+      <span class="switchTrack"></span>
+    </label>
+  </div>
+  <div class="row"><button class="btn green" onclick="DB.settings.shop=$('s_shop').value.trim()||DB.settings.shop;DB.settings.currency=$('s_cur').value.trim()||'دج';DB.settings.showProductImages=$('s_showImages').checked;DB.settingsUpdatedAt=Date.now();save();render();notifySuccess('حُفظت الإعدادات')">حفظ</button></div>
   <hr><h2>النسخة الاحتياطية</h2>
   <div class="row"><button class="btn" onclick="exportDB()">تصدير نسخة احتياطية</button>
   <button class="btn light" onclick="$('importFile').click()">استيراد نسخة</button></div>
@@ -876,7 +981,8 @@ function invoiceCreatedAt(i){
 function itemsQtyMap(items){const m={};for(const it of (items||[]))m[it.productId]=(m[it.productId]||0)+(+it.qty||0);return m}
 function normalizeDB(db){
   if(!db||typeof db!=='object')db={};
-  db.settings=db.settings||{shop:'محلي التجاري',currency:'دج'};
+  db.settings=db.settings||{shop:'محلي التجاري',currency:'دج',showProductImages:true};
+  if(typeof db.settings.showProductImages!=='boolean')db.settings.showProductImages=true;
   db.settingsUpdatedAt=+db.settingsUpdatedAt||0;
   db.resetAt=+db.resetAt||0;
   db.deleted=db.deleted||{};
