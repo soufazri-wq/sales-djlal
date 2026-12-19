@@ -231,7 +231,39 @@ main,.layout,.pos,.pos>*,.panel,.grid>*,.cards>*{min-width:0}
 @media(max-width:640px){.latestCard{padding:8px 10px}.latestLine{gap:6px;font-size:14px}.latestLine .lbl2{font-size:13px}.latestLine .lblDate,.latestLine .lblTot{display:none}}
 @media print{@page{size:A4;margin:10mm}body{background:#fff}body>*{display:none!important}#appWrap{display:block!important}#appWrap>*{display:none!important}#printArea{display:block!important}}
 #printArea{display:none}
+.detActions .btn{flex:1 1 42%;padding:9px 6px;font-size:15.5px;white-space:nowrap}
+.detActions .btn.editInvBtn{flex:1 1 100%;font-size:17px}
+.btn.pref{box-shadow:inset 0 0 0 3px #f59e0b}
+.posSaveBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.posSaveBtns .btn{min-height:50px;padding:8px 4px;font-size:15.5px;line-height:1.5}
+.posSaveBtns .saveOnly{grid-column:1/-1;font-size:17px}
+.editItem{border:1px solid #e6edf6;border-radius:12px;padding:9px 10px;margin-bottom:9px;background:#fbfcfe}
+.editItemHead{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.editItemName{flex:1;min-width:0;font-weight:bold;color:#111;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editItemGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end}
+.editItemGrid label{display:block;font-size:13.5px;margin-bottom:3px}
+.editItemGrid input{width:100%;min-width:0;padding:8px 6px;text-align:center}
+.editLineTot{font-weight:bold;color:#123a7a;white-space:nowrap;padding-bottom:9px}
+.editAddRow{display:flex;gap:8px;margin-bottom:12px}
+.editAddRow select{flex:1;min-width:0}
+.editAddRow .btn{flex:0 0 auto;white-space:nowrap}
+.editTotals{background:#f8fafc;border:1px solid #dbe7f5;border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.editTotals .row{margin-bottom:4px;justify-content:space-between}
+.thermalPrint{font-family:CairoNum,Amiri,serif;color:#000;background:#fff;width:50mm;margin:0 auto;padding:2mm 1mm;font-size:12.5px;line-height:1.55}
+.thermalPrint .thShop{text-align:center;font-size:18px;font-weight:bold;margin:0}
+.thermalPrint .thTitle{text-align:center;font-size:14px;font-weight:bold;margin:0 0 4px}
+.thermalPrint .thSep{border-top:1.5px dashed #000;margin:5px 0}
+.thermalPrint .thMeta div{display:flex;justify-content:space-between;gap:6px}
+.thermalPrint .thMeta b{white-space:nowrap}
+.thermalPrint .thItem{margin-bottom:4px}
+.thermalPrint .thItemName{font-weight:bold;overflow-wrap:anywhere}
+.thermalPrint .thItemLine{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.thermalPrint .thTotals div{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.thermalPrint .thGrand{font-size:16px;font-weight:bold;border-top:2px solid #000;border-bottom:2px solid #000;padding:2px 0;margin:3px 0}
+.thermalPrint .thRemain{font-weight:bold}
+.thermalPrint .thThanks{text-align:center;margin-top:6px;font-size:12px}
 </style>
+<style id="printPageStyle">@media print{@page{size:A4;margin:10mm}}</style>
 </head>
 <body>
 <div id="loginScreen">
@@ -369,8 +401,9 @@ function vPos(){
     <div class="row"><label>الخصم</label><input id="discount" type="number" value="0" min="0" style="width:110px" oninput="cartBox()">
     <label>المدفوع</label><input id="paid" type="number" value="" min="0" style="width:130px" oninput="cartBox()"></div>
     <div id="cartTotals"></div>
-    <div class="row"><button class="btn orange" style="flex:1" onclick="checkout(false)">حفظ الفاتورة</button>
-    <button class="btn" style="flex:1" onclick="checkout(true)">حفظ وطباعة</button></div>
+    <div class="posSaveBtns"><button class="btn orange saveOnly" onclick="checkout(false)">حفظ الفاتورة</button>
+    <button class="btn ${printPref()==='a4'?'pref':''}" title="طباعة على ورق A4" onclick="checkout(true,'a4')">🖨 حفظ وطباعة A4</button>
+    <button class="btn ${printPref()==='58'?'pref':''}" title="طباعة على طابعة حرارية 58مم" onclick="checkout(true,'58')">🧾 حفظ وطباعة حرارية 58مم</button></div>
     </div></div>`;
   if(!cartCustomer&&DB.customers[0])cartCustomer=DB.customers[0].id;
   posGrid();cartBox();
@@ -428,7 +461,7 @@ function cartBox(){
 }
 function chQty(i,d){const c=cart[i];c.qty+=d;
   if(c.qty<=0)cart.splice(i,1);else if(c.qty>prod(c.productId).qty){c.qty--;alert('لا مخزون كافٍ')}cartBox()}
-function checkout(print){
+function checkout(print,printMode){
   if(!cart.length)return alert('السلة فارغة');
   const t=cartTotalsCalc();let paid=parseFloat($('paid').value);
   if(saleType==='debt'&&isCashCust(cartCustomer))return alert('البيع بالدين يحتاج تحديد زبون مسجّل');
@@ -442,12 +475,51 @@ function checkout(print){
     discount:t.disc,total:t.total,paid,saleType};
   cart.forEach(c=>{prod(c.productId).qty-=c.qty});
   DB.invoices.push(inv);cart=[];saleType='cash';save();render();
-  if(print)printInvoice(inv);else alert('حُفظت الفاتورة '+invNum(inv.number));
+  if(print)printInvoice(inv,printMode);else alert('حُفظت الفاتورة '+invNum(inv.number));
 }
-function printInvoice(inv){
+const printPref=()=>{try{return localStorage.getItem('salesPrintMode')==='58'?'58':'a4'}catch(e){return 'a4'}};
+function printInvoice(inv,mode){
+  mode=mode==='58'?'58':'a4';
+  try{localStorage.setItem('salesPrintMode',mode)}catch(e){}
+  const pageStyle=$('printPageStyle');
+  if(pageStyle)pageStyle.textContent=mode==='58'
+    ?'@media print{@page{size:58mm auto;margin:2mm}}'
+    :'@media print{@page{size:A4;margin:10mm}}';
+  $('printArea').innerHTML=mode==='58'?thermalInvoiceHtml(inv):a4InvoiceHtml(inv);
+  window.print();
+}
+function thermalInvoiceHtml(inv){
   const c=cust(inv.customerId), type=saleTypeOf(inv), remain=Math.max(0,inv.total-inv.paid);
   const sub=inv.items.reduce((sum,it)=>sum+it.price*it.qty,0);
-  $('printArea').innerHTML=`<div class="invoicePrint" dir="rtl">
+  return `<div class="thermalPrint" dir="rtl">
+  <p class="thShop">${esc(DB.settings.shop)}</p><p class="thTitle">فاتورة بيع</p>
+  <div class="thSep"></div>
+  <div class="thMeta">
+    <div><span>رقم الفاتورة</span><b class="invNum">${invNum(inv.number)}</b></div>
+    <div><span>التاريخ</span><b>${invDateTime(inv)}</b></div>
+    <div><span>الزبون</span><b>${esc(c?.name||'زبون')}</b></div>
+    ${c?.phone?`<div><span>الهاتف</span><b dir="ltr">${esc(c.phone)}</b></div>`:''}
+    <div><span>نوع البيع</span><b>${type==='debt'?'بيع بالدين':'بيع نقدي'}</b></div>
+  </div>
+  <div class="thSep"></div>
+  ${inv.items.map(it=>`<div class="thItem"><div class="thItemName">${esc(prod(it.productId)?.name||'منتج')}</div>
+    <div class="thItemLine"><span>${it.qty} × ${fmt(it.price)}</span><b>${fmt(it.price*it.qty)}</b></div></div>`).join('')}
+  <div class="thSep"></div>
+  <div class="thTotals">
+    <div><span>المجموع الفرعي</span><span>${fmt(sub)}</span></div>
+    ${inv.discount?`<div><span>الخصم</span><span>− ${fmt(inv.discount)}</span></div>`:''}
+    <div class="thGrand"><span>الإجمالي</span><span>${fmt(inv.total)}</span></div>
+    <div><span>المدفوع</span><span>${fmt(inv.paid)}</span></div>
+    ${remain>0?`<div class="thRemain"><span>المتبقي دينًا</span><span>${fmt(remain)}</span></div>`
+      :`<div><span>الحالة</span><b>مدفوعة بالكامل ✓</b></div>`}
+  </div>
+  <div class="thSep"></div>
+  <p class="thThanks">شكرًا لزيارتكم، ومرحبًا بكم دائمًا</p></div>`;
+}
+function a4InvoiceHtml(inv){
+  const c=cust(inv.customerId), type=saleTypeOf(inv), remain=Math.max(0,inv.total-inv.paid);
+  const sub=inv.items.reduce((sum,it)=>sum+it.price*it.qty,0);
+  return `<div class="invoicePrint" dir="rtl">
   <div class="invHead"><p class="invShop">${esc(DB.settings.shop)}</p><p class="invTitle">فاتورة بيع</p></div>
   <div class="invMeta"><span>رقم الفاتورة: <b class="invNum">${invNum(inv.number)}</b></span><span>التاريخ: <b>${invDateTime(inv)}</b></span>
   <span>الزبون: <b>${esc(c?.name||'زبون')}</b>${c?.phone?' — '+esc(c.phone):''}</span>
@@ -464,7 +536,6 @@ function printInvoice(inv){
       :`<div class="paidFull"><span>الحالة</span><span>مدفوعة بالكامل ✓</span></div>`}
   </div>
   <p class="invThanks">شكرًا لزيارتكم، ومرحبًا بكم دائمًا في ${esc(DB.settings.shop)}</p></div>`;
-  window.print();
 }
 function vProducts(){
   $('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>المنتجات والمخزون</h2>
@@ -511,9 +582,119 @@ function invDetails(id){const i=DB.invoices.find(x=>x.id===id);if(!i)return;
   <div class="detItems"><div class="detHead"><span>المنتج</span><span class="detQty">الكمية</span><span>السعر</span><span>المجموع</span></div>
   ${i.items.map(it=>{const nm=prod(it.productId)?.name||'منتج محذوف';return `<div class="detRow"><span class="detName" title="${esc(nm)}">${esc(nm)}</span><span class="detQty">${it.qty}</span><span class="detPrice">${fmt(it.price)}</span><span class="detTotal"><b>${fmt(it.price*it.qty)}</b></span></div>`}).join('')}</div>
   <p>الخصم: ${fmt(i.discount||0)}<br><b>الإجمالي: ${fmt(i.total)}</b> — المدفوع: ${fmt(i.paid)} — المتبقي: ${fmt(i.total-i.paid)}</p>
-  <div class="row"><button class="btn" onclick="printInvoice(DB.invoices.find(x=>x.id==='${id}'))">🖨 طباعة الفاتورة</button>
+  <div class="row detActions"><button class="btn orange editInvBtn" onclick="editInvoice('${id}')">✏️ تعديل الفاتورة</button>
+  <button class="btn ${printPref()==='a4'?'pref':''}" title="طباعة على ورق A4" onclick="printInvoice(DB.invoices.find(x=>x.id==='${id}'),'a4')">🖨 طباعة A4</button>
+  <button class="btn ${printPref()==='58'?'pref':''}" title="طباعة على طابعة حرارية 58مم" onclick="printInvoice(DB.invoices.find(x=>x.id==='${id}'),'58')">🧾 حرارية 58مم</button>
   <button class="btn red" onclick="returnInvoice('${id}')">إرجاع/حذف</button>
   <button class="btn gray" onclick="closeModal()">إغلاق</button></div>`);}
+let editInv=null;
+function editInvoice(id){const i=DB.invoices.find(x=>x.id===id);if(!i)return;
+  editInv={id,customerId:i.customerId,saleType:saleTypeOf(i),
+    items:JSON.parse(JSON.stringify(i.items)),discount:i.discount||0,paid:i.paid};
+  modal(`<h3>تعديل فاتورة <span class="invNum">${invNum(i.number)}</span></h3>
+  <p class="small" style="margin-top:-8px">${invDateTime(i)} — الرقم والتاريخ ثابتان</p>
+  ${field('الزبون',`<select id="e_cust" onchange="editInvCustomer(this.value)">
+    ${DB.customers.map(c=>`<option value="${c.id}" ${c.id===editInv.customerId?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`)}
+  <div id="e_payBox"></div>
+  <div id="e_items"></div>
+  <div class="editAddRow"><select id="e_addProd">
+    ${DB.products.map(p=>`<option value="${p.id}">${esc(p.name)} — ${fmt(p.sell)}</option>`).join('')}</select>
+    <button class="btn green" onclick="editInvAdd()">＋ إضافة منتج</button></div>
+  <div class="row"><label>الخصم</label><input id="e_discount" type="number" min="0" value="${editInv.discount}" style="width:110px" oninput="editInvTotals()">
+  <label>المدفوع</label><input id="e_paid" type="number" min="0" value="${editInv.paid}" style="width:130px" oninput="editInvTotals()"></div>
+  <div class="editTotals" id="e_totals"></div>
+  <div class="row"><button class="btn green" style="flex:1" onclick="saveEditInvoice()">حفظ التعديل</button>
+  <button class="btn gray" style="flex:1" onclick="invDetails('${id}')">إلغاء</button></div>`);
+  editInvItems();editInvTotals();
+}
+function editInvCalc(){const sub=editInv.items.reduce((s,it)=>s+(+it.price||0)*(+it.qty||0),0);
+  const disc=Math.min(sub,Math.max(0,parseFloat($('e_discount')?.value)||0));
+  return{sub,disc,total:sub-disc}}
+function editInvCustomer(id){editInv.customerId=id;if(isCashCust(id))editInv.saleType='cash';editInvTotals()}
+function setEditSaleType(t){if(t==='debt'&&isCashCust(editInv.customerId))return;editInv.saleType=t;
+  const paidEl=$('e_paid');if(paidEl)paidEl.value=t==='debt'?'0':editInvCalc().total;
+  editInvTotals()}
+function editInvPayBox(t){
+  const box=$('e_payBox');if(!box)return;
+  const c=cust(editInv.customerId), cashCust=isCashCust(editInv.customerId);
+  const paidRaw=parseFloat($('e_paid')?.value);
+  let hint='';
+  if(cashCust)hint='البيع لزبون نقدي يكون <b>نقديًا فقط</b>. للبيع بالدين حدّد زبونًا مسجّلًا.';
+  else if(editInv.saleType==='debt'){const p=isNaN(paidRaw)?0:Math.min(Math.max(paidRaw,0),t.total);
+    hint=`سيبقى دينًا على <b>${esc(c.name)}</b> من هذه الفاتورة: <b>${fmt(Math.max(0,t.total-p))}</b> — عدّل «المدفوع» إن دفع جزءًا.`}
+  else{const p=isNaN(paidRaw)?t.total:paidRaw;
+    hint=p>=t.total?`يدفع نقدًا، والباقي له: <b>${fmt(p-t.total)}</b>`:`المدفوع أقل من الإجمالي بمقدار <b>${fmt(t.total-p)}</b> — أكمل المبلغ أو اختر «بيع بالدين».`}
+  box.innerHTML=`<div class="payTypeBox">
+    <div class="payTypeHead"><span>نوع البيع${c&&!cashCust?' — '+esc(c.name):''}</span></div>
+    <div class="payTypeBtns">
+      <button class="payTypeBtn ${editInv.saleType==='cash'?'selCash':''}" onclick="setEditSaleType('cash')">💵 بيع نقدي</button>
+      <button class="payTypeBtn ${editInv.saleType==='debt'?'selDebt':''}" ${cashCust?'disabled':''} onclick="setEditSaleType('debt')">📒 بيع بالدين</button>
+    </div><div class="payHint">${hint}</div></div>`;
+}
+function editInvItems(){
+  $('e_items').innerHTML=editInv.items.length?editInv.items.map((it,i)=>{
+    const nm=prod(it.productId)?.name||'منتج محذوف';
+    return `<div class="editItem">
+    <div class="editItemHead"><span class="editItemName" title="${esc(nm)}">${esc(nm)}</span>
+    <button class="btn red delBtn" onclick="editInv.items.splice(${i},1);editInvItems();editInvTotals()">حذف</button></div>
+    <div class="editItemGrid">
+      <div><label>الكمية</label><input type="number" min="0" step="any" value="${it.qty}" oninput="editInvField(${i},'qty',this.value)"></div>
+      <div><label>السعر</label><input type="number" min="0" step="any" value="${it.price}" oninput="editInvField(${i},'price',this.value)"></div>
+      <div><label>المجموع</label><div class="editLineTot" id="e_lineTot${i}">${fmt(it.price*it.qty)}</div></div>
+    </div></div>`}).join('')
+    :'<p class="small">لا منتجات في الفاتورة، أضف منتجًا من الأسفل.</p>';
+}
+function editInvField(i,k,v){editInv.items[i][k]=v===''?NaN:parseFloat(v);
+  const el=$('e_lineTot'+i),it=editInv.items[i];
+  if(el)el.textContent=fmt((+it.price||0)*(+it.qty||0));
+  editInvTotals()}
+function editInvAdd(){const p=prod($('e_addProd').value);if(!p)return;
+  const it=editInv.items.find(x=>x.productId===p.id);
+  if(it)it.qty=(+it.qty||0)+1;
+  else editInv.items.push({productId:p.id,qty:1,price:p.sell,buy:p.buy});
+  editInvItems();editInvTotals()}
+function editInvTotals(){
+  if(!editInv||!$('e_totals'))return;
+  const t=editInvCalc(), paid=parseFloat($('e_paid')?.value);
+  editInvPayBox(t);
+  const rest=isNaN(paid)?'':paid>=t.total?`الباقي للزبون: <b>${fmt(paid-t.total)}</b>`:`المتبقي دينًا: <b>${fmt(t.total-paid)}</b>`;
+  $('e_totals').innerHTML=`<div class="row"><span>المجموع الفرعي</span><span>${fmt(t.sub)}</span></div>
+  ${t.disc?`<div class="row"><span>الخصم</span><span>− ${fmt(t.disc)}</span></div>`:''}
+  <div class="row"><span class="total">الإجمالي</span><span class="total">${fmt(t.total)}</span></div>
+  <div class="row">${rest}</div>`;
+}
+function saveEditInvoice(){
+  const inv=DB.invoices.find(x=>x.id===editInv.id);if(!inv)return;
+  if(!editInv.items.length)return alert('لا يمكن حفظ فاتورة بلا منتجات');
+  for(const it of editInv.items){
+    if(!(it.qty>0)||!isFinite(it.qty))return alert('أدخل كمية صحيحة أكبر من صفر لكل منتج');
+    if(!(it.price>=0)||!isFinite(it.price))return alert('أدخل سعرًا صحيحًا لكل منتج');
+  }
+  const t=editInvCalc();let paid=parseFloat($('e_paid').value);
+  if(editInv.saleType==='debt'&&isCashCust(editInv.customerId))return alert('البيع بالدين يحتاج تحديد زبون مسجّل');
+  if(isNaN(paid))paid=editInv.saleType==='debt'?0:t.total;
+  if(paid<0)return alert('أدخل مبلغًا مدفوعًا صحيحًا');
+  if(editInv.saleType==='cash'&&paid<t.total)return alert(isCashCust(editInv.customerId)
+    ?'البيع النقدي يتطلب دفع الإجمالي كاملًا. للبيع بالدين حدّد زبونًا مسجّلًا أولًا.'
+    :'اخترت البيع النقدي والمدفوع أقل من الإجمالي. أكمل المبلغ أو اختر «بيع بالدين».');
+  paid=Math.max(0,Math.min(paid,t.total));
+  const oldQty={},newQty={};
+  inv.items.forEach(it=>oldQty[it.productId]=(oldQty[it.productId]||0)+it.qty);
+  editInv.items.forEach(it=>newQty[it.productId]=(newQty[it.productId]||0)+it.qty);
+  for(const pid of new Set([...Object.keys(oldQty),...Object.keys(newQty)])){
+    const p=prod(pid);if(!p)continue;
+    if((newQty[pid]||0)>p.qty+(oldQty[pid]||0))return alert('لا مخزون كافٍ من «'+p.name+'»');
+  }
+  for(const pid of new Set([...Object.keys(oldQty),...Object.keys(newQty)])){
+    const p=prod(pid);if(p)p.qty+=(oldQty[pid]||0)-(newQty[pid]||0);
+  }
+  inv.customerId=editInv.customerId;
+  inv.items=JSON.parse(JSON.stringify(editInv.items));
+  inv.discount=t.disc;inv.total=t.total;inv.paid=paid;inv.saleType=editInv.saleType;
+  const num=invNum(inv.number);editInv=null;
+  save();render();invDetails(inv.id);
+  alert('حُفظ تعديل الفاتورة '+num);
+}
 function returnInvoice(id){if(!confirm('إرجاع الفاتورة وإعادة المنتجات للمخزون؟'))return;
   const i=DB.invoices.find(x=>x.id===id);
   i.items.forEach(it=>{const p=prod(it.productId);if(p)p.qty+=it.qty});
