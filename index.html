@@ -210,6 +210,16 @@ main,.layout,.pos,.pos>*,.panel,.grid>*,.cards>*{min-width:0}
  .chartBox>div{overflow:hidden}
  .row>input[type=date]{flex:1;min-width:0}
 }
+.invNum{white-space:nowrap;direction:ltr;unicode-bidi:embed;font-weight:bold;color:#123a7a}
+.latestList{display:flex;flex-direction:column;gap:8px}
+.latestCard{background:#fbfcfe;border:1px solid #e6edf6;border-radius:12px;padding:9px 12px;cursor:pointer}
+.latestCard:hover{border-color:#1a6fd4;box-shadow:0 2px 8px rgba(26,111,212,.12)}
+.latestLine{display:flex;align-items:center;gap:10px;white-space:nowrap;min-width:0}
+.latestLine+.latestLine{margin-top:3px}
+.latestLine .custName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:bold;color:#111}
+.latestLine .lbl2{color:#111;font-size:14px;font-weight:bold}
+.latestLine .remain{color:#b91c1c;font-weight:bold}
+@media(max-width:640px){.latestCard{padding:8px 10px}.latestLine{gap:7px;font-size:14.5px}.latestLine .lbl2{font-size:13.5px}}
 @media print{@page{size:A4;margin:10mm}body{background:#fff}body>*{display:none!important}#appWrap{display:block!important}#appWrap>*{display:none!important}#printArea{display:block!important}}
 #printArea{display:none}
 </style>
@@ -270,7 +280,9 @@ const cust=id=>DB.customers.find(c=>c.id===id);
 const custDebt=id=>DB.invoices.filter(i=>i.customerId===id).reduce((s,i)=>s+(i.total-i.paid),0)-DB.payments.filter(p=>p.customerId===id).reduce((s,p)=>s+p.amount,0);
 let view='dashboard', cart=[], cartCustomer='', reportFrom='', reportTo='', saleType='cash';
 const isCashCust=id=>{const c=cust(id);return !c||c.name.trim()==='زبون نقدي'};
-const shortNum=n=>'#'+String(n).replace(/^INV-0*/,'');
+const invSeq=n=>{const m=String(n??'').match(/(\d+)\s*$/);return m?parseInt(m[1],10):0};
+const invNum=n=>{const s=invSeq(n);return s?'FA'+String(s).padStart(6,'0'):String(n??'')};
+const nextInvNum=()=>'FA'+String(DB.invoices.reduce((m,i)=>Math.max(m,invSeq(i.number)),0)+1).padStart(6,'0');
 const shortDate=d=>{const p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]:d};
 const saleTypeOf=i=>i.saleType||((i.total-i.paid)>0?'debt':'cash');
 const NAV=[['dashboard','الرئيسية','#1a6fd4','⌂'],['pos','نقطة البيع','#f59e0b','🛒'],['products','المنتجات والمخزون','#16a34a','▦'],['invoices','الفواتير','#7c3aed','🧾'],['customers','الزبائن والديون','#db2777','👥'],['suppliers','الموردون والمشتريات','#0891b2','🚚'],['expenses','المصاريف','#dc2626','💸'],['reports','التقارير والإحصائيات','#b8860b','📊'],['settings','الإعدادات','#64748b','⚙']];
@@ -311,14 +323,23 @@ function vDash(){
     <div class="panel"><h2>مبيعات آخر 6 أشهر</h2>${bars(months,'#f5b041')}</div>
   </div>
   <div class="panel"><h2>تنبيهات المخزون</h2>${low.length?low.map(p=>`<div class="row" style="justify-content:space-between"><span>${esc(p.name)}</span><span class="badge ${p.qty<=0?'b-red':'b-orange'}">المتبقي ${p.qty}</span></div>`).join(''):'<p class="small">لا تنبيهات، المخزون جيد.</p>'}</div>
-  <div class="panel"><h2>أحدث الفواتير</h2>${invTable(DB.invoices.slice(-8).reverse())}</div>`;
+  <div class="panel"><h2>أحدث الفواتير</h2>${latestInvList(DB.invoices.slice(-5).reverse())}</div>`;
+}
+function latestInvList(list){
+  if(!list.length)return '<p class="small">لا فواتير بعد.</p>';
+  return '<div class="latestList">'+list.map(i=>{const rest=i.total-i.paid;
+    const tp=saleTypeOf(i)==='debt'?'<span class="badge b-orange">📒 دين</span>':'<span class="badge b-green">💵 نقدي</span>';
+    return `<div class="latestCard" onclick="invDetails('${i.id}')" title="عرض تفاصيل الفاتورة">
+    <div class="latestLine"><span class="invNum">${invNum(i.number)}</span><span class="custName">${esc(cust(i.customerId)?.name||'زبون')}</span>${tp}</div>
+    <div class="latestLine"><span><span class="lbl2">التاريخ:</span> ${i.date}</span><span><span class="lbl2">المجموع:</span> <b>${fmt(i.total)}</b></span>${rest>0?`<span class="remain"><span class="lbl2">المتبقي:</span> ${fmt(rest)}</span>`:''}</div>
+    </div>`}).join('')+'</div>';
 }
 function invTable(list){
   if(!list.length)return '<p class="small">لا فواتير بعد.</p>';
   return `<div class="tableWrap"><table class="mCards"><tr><th>الرقم</th><th>التاريخ</th><th>الزبون</th><th>النوع</th><th>المجموع</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th></th></tr>`+
   list.map(i=>{const rest=i.total-i.paid;const st=rest<=0?'<span class="badge b-green">مدفوعة</span>':i.paid>0?'<span class="badge b-orange">جزئية</span>':'<span class="badge b-red">آجلة</span>';
     const tp=saleTypeOf(i)==='debt'?'<span class="badge b-orange">📒 دين</span>':'<span class="badge b-green">💵 نقدي</span>';
-    return `<tr><td><span class="onlyDesk">${i.number}</span><span class="onlyMob">فاتورة ${shortNum(i.number)} — ${esc(cust(i.customerId)?.name||'زبون')}</span></td><td data-l="التاريخ:"><span class="onlyDesk">${i.date}</span><span class="onlyMob">${shortDate(i.date)}</span></td><td data-l="الزبون:" class="onlyDesk">${esc(cust(i.customerId)?.name||'زبون')}</td><td data-l="النوع:">${tp}</td><td data-l="المجموع:"><b>${fmt(i.total)}</b></td><td data-l="المدفوع:">${fmt(i.paid)}</td><td data-l="المتبقي:">${fmt(Math.max(0,rest))}</td><td data-l="الحالة:">${st}</td>
+    return `<tr><td><span class="onlyDesk invNum">${invNum(i.number)}</span><span class="onlyMob">فاتورة <span class="invNum">${invNum(i.number)}</span> — ${esc(cust(i.customerId)?.name||'زبون')}</span></td><td data-l="التاريخ:"><span class="onlyDesk">${i.date}</span><span class="onlyMob">${shortDate(i.date)}</span></td><td data-l="الزبون:" class="onlyDesk">${esc(cust(i.customerId)?.name||'زبون')}</td><td data-l="النوع:">${tp}</td><td data-l="المجموع:"><b>${fmt(i.total)}</b></td><td data-l="المدفوع:">${fmt(i.paid)}</td><td data-l="المتبقي:">${fmt(Math.max(0,rest))}</td><td data-l="الحالة:">${st}</td>
     <td class="act"><button class="btn light" onclick="invDetails('${i.id}')">تفاصيل</button></td></tr>`}).join('')+'</table></div>';
 }
 function vPos(){
@@ -403,19 +424,19 @@ function checkout(print){
     ?'البيع النقدي يتطلب دفع الإجمالي كاملًا. للبيع بالدين حدّد زبونًا مسجّلًا أولًا.'
     :'اخترت البيع النقدي والمدفوع أقل من الإجمالي. أكمل المبلغ أو اختر «بيع بالدين».');
   paid=Math.max(0,Math.min(paid,t.total));
-  const inv={id:uid(),number:'INV-'+String(DB.invoices.length+1).padStart(4,'0'),date:today(),
+  const inv={id:uid(),number:nextInvNum(),date:today(),
     customerId:cartCustomer||DB.customers[0]?.id,items:JSON.parse(JSON.stringify(cart)),
     discount:t.disc,total:t.total,paid,saleType};
   cart.forEach(c=>{prod(c.productId).qty-=c.qty});
   DB.invoices.push(inv);cart=[];saleType='cash';save();render();
-  if(print)printInvoice(inv);else alert('حُفظت الفاتورة '+inv.number);
+  if(print)printInvoice(inv);else alert('حُفظت الفاتورة '+invNum(inv.number));
 }
 function printInvoice(inv){
   const c=cust(inv.customerId), type=saleTypeOf(inv), remain=Math.max(0,inv.total-inv.paid);
   const sub=inv.items.reduce((sum,it)=>sum+it.price*it.qty,0);
   $('printArea').innerHTML=`<div class="invoicePrint" dir="rtl">
   <div class="invHead"><p class="invShop">${esc(DB.settings.shop)}</p><p class="invTitle">فاتورة بيع</p></div>
-  <div class="invMeta"><span>رقم الفاتورة: <b>${inv.number}</b></span><span>التاريخ: <b dir="ltr">${inv.date}</b></span>
+  <div class="invMeta"><span>رقم الفاتورة: <b class="invNum">${invNum(inv.number)}</b></span><span>التاريخ: <b dir="ltr">${inv.date}</b></span>
   <span>الزبون: <b>${esc(c?.name||'زبون')}</b>${c?.phone?' — '+esc(c.phone):''}</span>
   <span class="invType ${type}">${type==='debt'?'📒 بيع بالدين':'💵 بيع نقدي'}</span></div>
   <table><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
@@ -461,9 +482,19 @@ function saveProduct(id){const name=$('f_name').value.trim();if(!name)return ale
   save();closeModal();render();}
 function delProduct(id){if(!confirm('حذف هذا المنتج؟'))return;
   DB.products=DB.products.filter(p=>p.id!==id);save();render();}
-function vInvoices(){$('main').innerHTML=`<div class="panel"><h2>الفواتير</h2>${invTable([...DB.invoices].reverse())}</div>`}
+function vInvoices(){$('main').innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>الفواتير</h2>
+  <span class="headTools"><input id="invSearch" placeholder="ابحث برقم الفاتورة FA000001 أو اسم الزبون..." oninput="vInvoicesRows()"></span></div>
+  <div id="invRows"></div></div>`;vInvoicesRows()}
+function vInvoicesRows(){const q=($('invSearch')?.value||'').trim();
+  const norm=s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const nq=norm(q);
+  const list=[...DB.invoices].reverse().filter(i=>!q
+    ||norm(invNum(i.number)).includes(nq)||norm(i.number).includes(nq)
+    ||String(invSeq(i.number))===q.replace(/^0+/,'')
+    ||(cust(i.customerId)?.name||'').includes(q));
+  $('invRows').innerHTML=list.length?invTable(list):'<p class="small">لا فواتير مطابقة لبحثك.</p>';}
 function invDetails(id){const i=DB.invoices.find(x=>x.id===id);if(!i)return;
-  modal(`<h3>فاتورة ${i.number}</h3><p class="small">${i.date} — ${esc(cust(i.customerId)?.name||'')} — ${saleTypeOf(i)==='debt'?'📒 بيع بالدين':'💵 بيع نقدي'}</p>
+  modal(`<h3>فاتورة <span class="invNum">${invNum(i.number)}</span></h3><p class="small">${i.date} — ${esc(cust(i.customerId)?.name||'')} — ${saleTypeOf(i)==='debt'?'📒 بيع بالدين':'💵 بيع نقدي'}</p>
   <div class="tableWrap"><table class="mCards"><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr>
   ${i.items.map(it=>`<tr><td>${esc(prod(it.productId)?.name||'منتج محذوف')}</td><td data-l="الكمية:">${it.qty}</td><td data-l="السعر:">${fmt(it.price)}</td><td data-l="المجموع:"><b>${fmt(it.price*it.qty)}</b></td></tr>`).join('')}</table></div>
   <p>الخصم: ${fmt(i.discount||0)}<br><b>الإجمالي: ${fmt(i.total)}</b> — المدفوع: ${fmt(i.paid)} — المتبقي: ${fmt(i.total-i.paid)}</p>
