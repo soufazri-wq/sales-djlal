@@ -17,6 +17,7 @@
 @font-face{font-family:Amiri;font-weight:bold;src:url(fonts/Amiri-Bold.ttf)}
 @font-face{font-family:CairoNum;src:url(fonts/Cairo-Regular.ttf);unicode-range:U+0030-0039,U+0660-0669,U+06F0-06F9,U+0025,U+002C,U+002E,U+002F,U+003A,U+002D,U+002B,U+2212,U+00D7,U+00F7,U+066B,U+066C}
 @font-face{font-family:CairoNum;font-weight:bold;src:url(fonts/Cairo-Bold.ttf);unicode-range:U+0030-0039,U+0660-0669,U+06F0-06F9,U+0025,U+002C,U+002E,U+002F,U+003A,U+002D,U+002B,U+2212,U+00D7,U+00F7,U+066B,U+066C}
+@font-face{font-family:CairoFull;font-weight:bold;src:url(fonts/Cairo-Bold.ttf)}
 *{box-sizing:border-box;font-family:CairoNum,Amiri,serif}
 input,select,textarea,button{font-family:CairoNum,Amiri,serif}
 body{margin:0;background:#f4f6fa;color:#1c2b4a;font-size:17px}
@@ -220,6 +221,8 @@ main,.layout,.pos,.pos>*,.panel,.grid>*,.cards>*{min-width:0}
 .detQty{text-align:center}.detPrice,.detTotal{white-space:nowrap}
 @media(max-width:640px){.detHead,.detRow{grid-template-columns:minmax(0,1fr) 40px 68px 76px;gap:4px;padding:6px 7px}.detHead{font-size:13.5px}.detRow{font-size:14px}}
 .invNum{white-space:nowrap;direction:ltr;unicode-bidi:embed;font-weight:bold;color:#123a7a}
+.posInvTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.posInvTitle .invNum{font-family:CairoFull,sans-serif;color:#d97706}
 .latestList{display:flex;flex-direction:column;gap:8px}
 .latestCard{background:#fbfcfe;border:1px solid #e6edf6;border-radius:12px;padding:9px 12px;cursor:pointer}
 .latestCard:hover{border-color:#1a6fd4;box-shadow:0 2px 8px rgba(26,111,212,.12)}
@@ -305,7 +308,7 @@ main,.layout,.pos,.pos>*,.panel,.grid>*,.cards>*{min-width:0}
   <div style="flex:1"><h1 class="title">برنامج <span>المبيعات</span> الاحترافي</h1><div style="text-align:center"><span class="shop" id="shopName"></span></div></div>
   <span id="syncStatus" class="busy">جارٍ الاتصال...</span>
   <button class="btn orange installBtn" onclick="installApp(false)">📲 تثبيت على الهاتف</button>
-  <button class="btn orange" onclick="go('pos')">＋ فاتورة جديدة</button>
+  <button class="btn orange" onclick="newInvoice()">＋ فاتورة جديدة</button>
   <button class="btn gray" onclick="signOutGoogle()">تسجيل الخروج</button>
 </header>
 <div class="layout">
@@ -361,6 +364,9 @@ const nowStamp=()=>{const d=new Date();return{date:d.getFullYear()+'-'+pad2(d.ge
 const invTime=i=>{if(i.time)return i.time;const m=String(i.createdAt||'').match(/(\d{2}:\d{2}:\d{2})/);return m?m[1]:''};
 const invDateTime=(i,short)=>{const p=String(i.date||'').split('-');const d=p.length===3?(short?p[2]+'/'+p[1]:p[2]+'-'+p[1]+'-'+p[0]):i.date;const t=invTime(i);return `<span class="invDateTime" dir="ltr">${d}${t?' — '+t:''}</span>`};
 const saleTypeOf=i=>i.saleType||((i.total-i.paid)>0?'debt':'cash');
+const cashCustomerId=()=>{const c=DB.customers.find(c=>String(c.name||'').trim()==='زبون نقدي')||DB.customers[0];return c?c.id:''};
+function resetPosToNewInvoice(){editInvoiceId=null;editOrigItems=[];cart=[];cartCustomer=cashCustomerId();saleType='cash';posDiscount=0;posPaid='';posPaidTouched=false}
+function newInvoice(){resetPosToNewInvoice();view='pos';render();window.scrollTo(0,0)}
 const NAV=[['dashboard','الرئيسية','#1a6fd4','⌂'],['pos','نقطة البيع','#f59e0b','🛒'],['products','المنتجات والمخزون','#16a34a','▦'],['invoices','الفواتير','#7c3aed','🧾'],['customers','الزبائن والديون','#db2777','👥'],['suppliers','الموردون والمشتريات','#0891b2','🚚'],['expenses','المصاريف','#dc2626','💸'],['reports','التقارير والإحصائيات','#b8860b','📊'],['settings','الإعدادات','#64748b','⚙']];
 function renderNav(){$('sidebar').innerHTML=NAV.map(n=>`<button class="${view===n[0]?'active':''}" onclick="go('${n[0]}')"><span class="dot" style="background:${n[2]}">${n[3]}</span>${n[1]}</button>`).join('')}
 function go(v){view=v;render()}
@@ -464,11 +470,12 @@ function invTable(list){
 }
 function vPos(){
   const ed=editingInv();
+  if(!ed&&!cust(cartCustomer))cartCustomer=cashCustomerId();
   $('main').innerHTML=`${ed?`<div class="editBanner"><span class="ebTitle">✏️ تعديل فاتورة <span class="invNum">${invNum(ed.number)}</span></span><span class="ebSub">${invDateTime(ed)} — الرقم والتاريخ والتوقيت ثابتة، عدّل كما في البيع السريع ثم احفظ التعديل</span></div>`:''}<div class="pos"><div>
     <div class="row"><input id="posSearch" placeholder="ابحث بالاسم أو الباركود..." style="flex:1" oninput="posGrid()">
     <button class="btn green" onclick="editProduct()">＋ منتج</button></div>
     <div class="grid" id="posGrid"></div></div>
-    <div class="panel"><h2>${ed?'تعديل الفاتورة':'الفاتورة'}</h2>
+    <div class="panel"><h2 class="posInvTitle">${ed?'تعديل الفاتورة رقم':'الفاتورة رقم'} <span class="invNum">${ed?invNum(ed.number):nextInvNum()}</span></h2>
     <div class="field"><label>الزبون</label><div class="custRow"><select id="posCust" onchange="selectCustomer(this.value)">
       ${DB.customers.map(c=>`<option value="${c.id}" ${c.id===cartCustomer?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
       <button class="btn green" onclick="editCustomer()">＋ زبون</button></div></div>
@@ -482,7 +489,6 @@ function vPos(){
     <button class="btn ${printPref()==='58'?'pref':''}" title="طباعة على طابعة حرارية 58مم" onclick="checkout(true,'58')">🧾 ${ed?'حفظ التعديل وطباعة حرارية 58مم':'حفظ وطباعة حرارية 58مم'}</button>
     ${ed?'<button class="btn gray cancelEdit" onclick="cancelEditInvoice()">إلغاء التعديل</button>':''}</div>
     </div></div>`;
-  if(!cartCustomer&&DB.customers[0])cartCustomer=DB.customers[0].id;
   posGrid();cartBox();
 }
 function selectCustomer(id){cartCustomer=id;if(isCashCust(id)&&saleType!=='cash'){saleType='cash';posPaid='';posPaidTouched=false;const pe=$('paid');if(pe)pe.value=''}const sel=$('posCust');if(sel)sel.value=id;cartBox()}
@@ -560,7 +566,7 @@ function checkout(print,printMode){
     discount:t.disc,total:t.total,paid,saleType};
   cart.forEach(c=>{const pr=prod(c.productId);if(pr)pr.qty-=c.qty});
   DB.invoices.push(inv);markInvoiceStockApplied(inv);
-  cart=[];saleType='cash';posDiscount=0;posPaid='';posPaidTouched=false;save();render();
+  resetPosToNewInvoice();save();render();
   if(print)printInvoice(inv,printMode);notifySavedInvoice(inv,false);
 }
 const printPref=()=>{try{return localStorage.getItem('salesPrintMode')==='58'?'58':'a4'}catch(e){return 'a4'}};
@@ -686,7 +692,7 @@ function editInvoice(id){const i=DB.invoices.find(x=>x.id===id);if(!i)return;
   closeModal();view='pos';render();
   window.scrollTo(0,0);
 }
-function clearEditState(){editInvoiceId=null;editOrigItems=[];cart=[];saleType='cash';posDiscount=0;posPaid='';posPaidTouched=false}
+function clearEditState(){resetPosToNewInvoice()}
 function cancelEditInvoice(){clearEditState();render()}
 function saveEditedInvoice(print,printMode){
   const inv=editingInv();if(!inv){clearEditState();render();return}
