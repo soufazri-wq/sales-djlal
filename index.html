@@ -361,7 +361,9 @@ function seed(){
 let hadLocalData=false;
 function load(){try{const raw=localStorage.getItem('salesDB');hadLocalData=!!raw;DB=normalizeDB(JSON.parse(raw)||seed())}catch(e){DB=normalizeDB(seed())}}
 let localDirty=false;
-function save(){normalizeDB(DB);localDirty=true;localStorage.setItem('salesDB',JSON.stringify(DB));scheduleCloudSave()}
+function save(){normalizeDB(DB);localStorage.setItem('salesDB',JSON.stringify(DB));
+  if(cloudReady&&lastCloudJson&&dbFingerprint(DB)===lastCloudJson){localDirty=false;setSync(navigator.onLine?'محفوظ سحابيًا':'غير متصل — محفوظ على الجهاز',navigator.onLine?'ok':'off');return}
+  localDirty=true;scheduleCloudSave()}
 const cur=()=>DB.settings.currency||'دج';
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('fr-DZ')+' '+cur();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -971,6 +973,25 @@ async function wipeData(){if(!await askConfirm('سيُحذف كل شيء نها�
 /* ===== دمج البيانات عند المزامنة (بيع دون إنترنت من جهازين) ===== */
 const MERGE_COLLECTIONS=['products','customers','suppliers','invoices','purchases','expenses','payments'];
 function cloneJSON(x){return JSON.parse(JSON.stringify(x??null))}
+/* بصمة ثابتة للبيانات: تتجاهل ترتيب مفاتيح الكائنات (Firestore يعيد الخرائط
+   بترتيب مختلف عن ترتيب الإدخال، فكانت مقارنة JSON.stringify النصية تعتبر
+   صدى كتابة الجهاز نفسه تحديثًا جديدًا وتعيد الرفع في حلقة لا تنتهي)،
+   وتتجاهل ترتيب سجلات المجموعات. لا تتغير إلا بتغيير فعلي في البيانات. */
+function stableStringify(v){
+  if(v===null||typeof v!=='object')return JSON.stringify(v);
+  if(Array.isArray(v))return '['+v.map(stableStringify).join(',')+']';
+  return '{'+Object.keys(v).sort()
+    .filter(k=>v[k]!==undefined&&typeof v[k]!=='function')
+    .map(k=>JSON.stringify(k)+':'+stableStringify(v[k])).join(',')+'}';
+}
+function dbFingerprint(db){
+  if(!db||typeof db!=='object')return stableStringify(db);
+  const copy={...db};
+  for(const col of MERGE_COLLECTIONS)
+    if(Array.isArray(copy[col]))
+      copy[col]=[...copy[col]].sort((a,b)=>String(recordKey(col,a)).localeCompare(String(recordKey(col,b))));
+  return stableStringify(copy);
+}
 function recordKey(col,r){return col==='invoices'?(r.uid||r.id):r.id}
 function recordTime(r){return Math.max(+r.updatedAt||0,+r.numberUpdatedAt||0)}
 function invoiceCreatedAt(i){
@@ -1022,7 +1043,7 @@ function chooseRecord(local,remote){
   if(!remote)return{rec:cloneJSON(local),side:'local'};
   const lt=recordTime(local),rt=recordTime(remote);
   if(lt!==rt)return lt>rt?{rec:cloneJSON(local),side:'local'}:{rec:cloneJSON(remote),side:'remote'};
-  const lj=JSON.stringify(local),rj=JSON.stringify(remote);
+  const lj=stableStringify(local),rj=stableStringify(remote);
   if(lj===rj)return{rec:cloneJSON(local),side:'local',tie:true};
   return lj>rj?{rec:cloneJSON(local),side:'local'}:{rec:cloneJSON(remote),side:'remote'};
 }
@@ -1141,47 +1162,64 @@ function handleRemoteDb(remoteIn,first){
   const untouchedSeed=DB.demo&&!DB.invoices.length&&!DB.purchases.length&&!DB.expenses.length&&!DB.payments.length;
   const remoteUntouchedSeed=remoteDb.demo&&!remoteDb.invoices.length&&!remoteDb.purchases.length&&!remoteDb.expenses.length&&!remoteDb.payments.length;
   if(first&&(!hadLocalData||untouchedSeed)){applyRemote(remoteDb);return}
-  if(first&&remoteUntouchedSeed&&!untouchedSeed){render();lastCloudJson=JSON.stringify(remoteDb);localDirty=true;scheduleCloudSave();return}
+  if(first&&remoteUntouchedSeed&&!untouchedSeed){render();lastCloudJson=dbFingerprint(remoteDb);localDirty=true;scheduleCloudSave();return}
   const res=mergeDBs(DB,remoteDb);
   DB=res.db;
-  const mergedJson=JSON.stringify(DB),remoteJson=JSON.stringify(remoteDb);
-  localStorage.setItem('salesDB',mergedJson);
+  const mergedFp=dbFingerprint(DB),remoteFp=dbFingerprint(remoteDb);
+  localStorage.setItem('salesDB',JSON.stringify(DB));
   render();
   notifyRenumbered(res.renumbered);
-  if(mergedJson!==remoteJson){
-    lastCloudJson=remoteJson;localDirty=true;scheduleCloudSave();
+  if(mergedFp!==remoteFp){
+    lastCloudJson=remoteFp;localDirty=true;scheduleCloudSave();
   }else{
-    lastCloudJson=mergedJson;localDirty=false;setSync('محفوظ سحابيًا','ok');
+    lastCloudJson=mergedFp;localDirty=false;setSync('محفوظ سحابيًا','ok');
   }
 }
 /* ===== المزامنة السحابية عبر Firebase ===== */
 let fbAuth=null, fbDb=null, docRef=null, unsubSnap=null, currentUserEmail='';
 let cloudReady=false, saveTimer=null, lastCloudJson='', pendingRemote=null, firstSnapDone=false;
-function setSync(text,cls){const el=$('syncStatus');if(!el)return;el.textContent=text;el.className=cls||''}
+let cloudWriteInFlight=null, cloudWritingFp='';
+function setSync(text,cls){const el=$('syncStatus');if(!el)return;
+  if(el.textContent===text&&el.className===(cls||''))return; /* لا وميض بإعادة رسم نفس الحالة */
+  el.textContent=text;el.className=cls||''}
 function configReady(){const c=window.FIREBASE_CONFIG;
   return c&&c.apiKey&&c.apiKey!=='REPLACE_ME'&&c.projectId&&c.projectId!=='REPLACE_ME'}
 function userIsEditing(){const a=document.activeElement;
   return $('modal').classList.contains('open')||$('confirmOverlay').classList.contains('open')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.id!=='importFile')}
 function applyRemote(remoteDb){
-  DB=normalizeDB(remoteDb);localDirty=false;lastCloudJson=JSON.stringify(DB);
-  localStorage.setItem('salesDB',lastCloudJson);
+  DB=normalizeDB(remoteDb);localDirty=false;lastCloudJson=dbFingerprint(DB);
+  localStorage.setItem('salesDB',JSON.stringify(DB));
   if(!DB.customers||!DB.customers.length)DB.customers=[{id:uid(),name:'زبون نقدي',phone:''}];
   render();setSync('محفوظ سحابيًا','ok');
 }
 function scheduleCloudSave(){
   if(!docRef||!cloudReady)return;
+  if(lastCloudJson&&dbFingerprint(DB)===lastCloudJson){
+    clearTimeout(saveTimer);saveTimer=null;localDirty=false;
+    setSync(navigator.onLine?'محفوظ سحابيًا':'غير متصل — محفوظ على الجهاز',navigator.onLine?'ok':'off');
+    return;
+  }
   setSync('جارٍ الحفظ...','busy');
   clearTimeout(saveTimer);
-  saveTimer=setTimeout(flushCloudSave,600);
+  saveTimer=setTimeout(()=>{saveTimer=null;flushCloudSave()},600);
 }
 function flushCloudSave(){
   if(!docRef||!cloudReady)return Promise.resolve();
-  const json=JSON.stringify(DB);
-  if(json===lastCloudJson){setSync('محفوظ سحابيًا','ok');return Promise.resolve()}
+  const fp=dbFingerprint(DB);
+  if(fp===lastCloudJson){localDirty=false;setSync(navigator.onLine?'محفوظ سحابيًا':'غير متصل — محفوظ على الجهاز',navigator.onLine?'ok':'off');return Promise.resolve()}
+  if(cloudWriteInFlight){
+    if(fp===cloudWritingFp)return cloudWriteInFlight;
+    return cloudWriteInFlight.then(()=>flushCloudSave());
+  }
   setSync('جارٍ الحفظ...','busy');
-  return docRef.set({db:JSON.parse(json),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
-    .then(()=>{lastCloudJson=json;if(JSON.stringify(DB)===json)localDirty=false;setSync(navigator.onLine?'محفوظ سحابيًا':'غير متصل — محفوظ على الجهاز',navigator.onLine?'ok':'off')})
-    .catch(e=>{console.warn(e);setSync('غير متصل — محفوظ على الجهاز','off')});
+  cloudWritingFp=fp;
+  cloudWriteInFlight=docRef.set({db:cloneJSON(DB),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+    .then(()=>{lastCloudJson=fp;
+      if(dbFingerprint(DB)===fp){localDirty=false;setSync(navigator.onLine?'محفوظ سحابيًا':'غير متصل — محفوظ على الجهاز',navigator.onLine?'ok':'off')}
+      else{localDirty=true;scheduleCloudSave()}})
+    .catch(e=>{console.warn(e);setSync('غير متصل — محفوظ على الجهاز','off')})
+    .finally(()=>{cloudWriteInFlight=null;cloudWritingFp=''});
+  return cloudWriteInFlight;
 }
 function tryApplyPending(){
   if(pendingRemote&&!userIsEditing()){const r=pendingRemote;pendingRemote=null;handleRemoteDb(r,false)}
@@ -1241,8 +1279,12 @@ function initFirebase(){
         return;
       }
       if(!data||!data.db)return;
-      const json=JSON.stringify(data.db);
-      if(json===lastCloudJson||json===JSON.stringify(DB))return; /* صدى كتابتنا */
+      const remoteFp=dbFingerprint(normalizeDB(cloneJSON(data.db)));
+      if(remoteFp===lastCloudJson||remoteFp===dbFingerprint(DB)){ /* صدى كتابتنا، مهما اختلف ترتيب المفاتيح */
+        pendingRemote=null;
+        if(remoteFp===dbFingerprint(DB)){localDirty=false;if(!saveTimer&&!cloudWriteInFlight)setSync(navigator.onLine?'محفوظ سحابيًا':'غير متصل — محفوظ على الجهاز',navigator.onLine?'ok':'off')}
+        return;
+      }
       if(userIsEditing()){pendingRemote=data.db;setSync('يوجد تحديث من جهاز آخر...','busy')}
       else handleRemoteDb(data.db,false);
     },err=>{
